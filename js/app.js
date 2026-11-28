@@ -695,7 +695,7 @@ async function loadFullFromGAS(forceRefresh, localData, localVer, isAutoPoll) {
     // ประมวลผลข้อมูล (Logic เดิม)
     const processedQuestions = (data.questions || []).map(q => {
         if (typeof q.category === 'string' && q.category.startsWith('[')) {
-            try { q.category = JSON.parse(q.category.replace(/'/g, '"')); }
+            try { q.category = parseCategoryJson(q.category); }
             catch (e) { q.category = [q.category]; }
         } else if (typeof q.category === 'string') {
             q.category = [q.category];
@@ -816,7 +816,7 @@ function mergeQuestionDeltaFromGAS(resJson) {
     // ประมวลผล category แบบเดียวกับ fetchData
     const changed = (resJson.changedQuestions || []).map(q => {
         if (typeof q.category === 'string' && q.category.startsWith('[')) {
-            try { q.category = JSON.parse(q.category.replace(/'/g, '"')); }
+            try { q.category = parseCategoryJson(q.category); }
             catch (e) { q.category = [q.category]; }
         } else if (typeof q.category === 'string') {
             q.category = [q.category];

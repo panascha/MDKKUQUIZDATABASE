@@ -605,7 +605,7 @@ function processAll(idMode) {
                                 qCats = q.category;
                             } else {
                                 try {
-                                    let parsed = JSON.parse(q.category.replace(/'/g, '"'));
+                                    let parsed = parseCategoryJson(q.category);
                                     if (Array.isArray(parsed)) qCats = parsed;
                                 } catch (e) { qCats = [q.category]; }
                             }
@@ -640,7 +640,7 @@ function processAll(idMode) {
                                         qCats = q.category;
                                     } else {
                                         try {
-                                            let parsed = JSON.parse(q.category.replace(/'/g, '"'));
+                                            let parsed = parseCategoryJson(q.category);
                                             if (Array.isArray(parsed)) qCats = parsed;
                                         } catch (e) { qCats = [q.category]; }
                                     }

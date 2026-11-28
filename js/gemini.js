@@ -90,7 +90,7 @@ function sanitizeCategory(categoryData, stem, validIds) {
     if (Array.isArray(categoryData)) {
         cats = [...categoryData];
     } else if (typeof categoryData === 'string') {
-        try { cats = JSON.parse(categoryData.replace(/'/g, '"')); }
+        try { cats = parseCategoryJson(categoryData); }
         catch (e) { cats = [categoryData]; }
     } else {
         cats = [stem];

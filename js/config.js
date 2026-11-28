@@ -365,3 +365,10 @@ window.formatDate = function (dateString) {
         return d instanceof Date && !isNaN(d) ? d.toLocaleString('th-TH') : dateString;
         // ... (จบโค้ด formatDate เดิม) ...
     }
+
+// JSON ก่อน แล้วค่อย fallback สลับ ' → " (ข้อมูลเก่าแบบ ['a','b']) — ห้ามสลับก่อน เพราะ "Alzheimer's" จะพัง
+window.parseCategoryJson = function (raw) {
+    const s = String(raw);
+    try { return JSON.parse(s); }
+    catch (e) { return JSON.parse(s.replace(/'/g, '"')); }
+}
