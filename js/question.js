@@ -1773,13 +1773,25 @@ async function pickMultiAIModels() {
             return;
         }
     }
+    if ($('#btn-multiverify').prop('disabled')) return; // verify กำลังรัน — ห้ามเปลี่ยน picks กลางคัน
     const o = dbVerifyOptions;
     const cur = getDbVerifyPicks() || o.defaults;
+    const hints = o.hints || {}; // listModels.verify.admin.hints = {modelId: 'บทบาทสั้นๆ'} (backend เป็นแหล่งเดียว)
     const sel = (key, label, list, val) => `
         <label class="d-flex align-items-center gap-2 mb-2 small text-start"><span style="width:80px">${label}</span>
         <select class="form-select form-select-sm" data-k="${key}">
-            ${list.map(m => `<option value="${escapeHtml(m)}"${m === val ? ' selected' : ''}>${escapeHtml(verifyModelLabel(m))}</option>`).join('')}
+            ${list.map(m => `<option value="${escapeHtml(m)}"${m === val ? ' selected' : ''}>${escapeHtml(verifyModelLabel(m) + (hints[m] ? ' · ' + hints[m] : ''))}</option>`).join('')}
         </select></label>`;
+    // Model A ≠ B: ปิด option ที่อีกช่องเลือกอยู่ + ปิดปุ่มยืนยันถ้าค่าที่จำไว้ซ้ำกัน
+    const guardPair = () => {
+        const box = Swal.getHtmlContainer();
+        const a = box.querySelector('select[data-k="solverA"]'), b = box.querySelector('select[data-k="solverB"]');
+        [...a.options].forEach(op => { op.disabled = op.value === b.value && op.value !== a.value; });
+        [...b.options].forEach(op => { op.disabled = op.value === a.value && op.value !== b.value; });
+        const same = a.value === b.value;
+        Swal.getConfirmButton().disabled = same;
+        if (same) Swal.showValidationMessage('Model A และ B ต้องไม่ซ้ำกัน'); else Swal.resetValidationMessage();
+    };
     const r = await Swal.fire({
         title: 'เลือกโมเดล Multi-AI',
         html: sel('solverA', 'Model A', o.solvers, cur.solverA) + sel('solverB', 'Model B', o.solvers, cur.solverB) +
@@ -1787,6 +1799,10 @@ async function pickMultiAIModels() {
             '<div class="small text-muted">โมเดลที่เลือกไม่ว่าง → ใช้โมเดลสำรอง แล้วแจ้งในผลตรวจ</div>',
         showCancelButton: true, showDenyButton: true,
         confirmButtonText: 'ใช้ชุดนี้', denyButtonText: 'ค่าเริ่มต้น', cancelButtonText: 'ยกเลิก',
+        didOpen: () => {
+            Swal.getHtmlContainer().querySelectorAll('select[data-k^="solver"]').forEach(s => s.addEventListener('change', guardPair));
+            guardPair();
+        },
         preConfirm: () => {
             const p = {};
             Swal.getHtmlContainer().querySelectorAll('select').forEach(s => { p[s.dataset.k] = s.value; });
@@ -1834,7 +1850,9 @@ async function askMultiAIForEditModal() {
 
     const requestQid = qid;   // admin อาจสลับข้อระหว่างรอ — ใช้เทียบก่อนเรนเดอร์
     const btn = $('#btn-multiverify');
-    btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i> AI กำลังตรวจสอบ…');
+    btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i> กำลังให้ 2 โมเดลคิดเทียบกัน อาจใช้เวลา 15–45 วินาที กรุณาอย่าปิด/รีเฟรชหน้า');
+    // picks ถูกอ่านตอนส่ง request — ล็อกปุ่มเลือกโมเดลจนกว่าผลจะกลับ
+    $('#btn-multiverify-models').prop('disabled', true);
 
     const qData = { qid, questionText: problem, choices, correctAnswer };
     const reportData = $('#editQuestionModal').data('reportData');
@@ -1880,6 +1898,7 @@ async function askMultiAIForEditModal() {
         });
     } finally {
         btn.prop('disabled', false).html('🤖 ตรวจสอบด้วย Multi-AI (2-Model + Arbiter)');
+        $('#btn-multiverify-models').prop('disabled', false);
     }
 }
 
@@ -1892,6 +1911,7 @@ async function askMultiAIForEditModal() {
 function resetMultiAIPanel() {
     $('#multiverify-result').remove();
     $('#btn-multiverify').prop('disabled', false).html('🤖 ตรวจสอบด้วย Multi-AI (2-Model + Arbiter)');
+    $('#btn-multiverify-models').prop('disabled', false);
 }
 
 /**
