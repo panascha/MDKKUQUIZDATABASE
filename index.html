@@ -1951,8 +1951,12 @@
                                     </button>
                                     <!-- NEW: Multi-AI verify button (2-Model + Arbiter) -->
                                     <button type="button" class="btn btn-sm btn-outline-warning px-3 rounded-pill shadow-sm ms-2"
-                                        id="btn-multiverify" onclick="askMultiAIForEditModal()" title="DeepSeek + Claude consensus → Gemini judge if disagree">
+                                        id="btn-multiverify" onclick="askMultiAIForEditModal()" title="2 models consensus → judge if they disagree">
                                         🤖 ตรวจสอบด้วย Multi-AI (2-Model + Arbiter)
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill shadow-sm ms-1"
+                                        id="btn-multiverify-models" onclick="pickMultiAIModels()" title="เลือกโมเดล A / B / ผู้ตัดสิน">
+                                        <i class="fas fa-gear"></i>
                                     </button>
                                 </div>
                             </div>

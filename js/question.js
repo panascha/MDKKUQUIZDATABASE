@@ -1741,6 +1741,65 @@ function cleanVerifyError(raw) {
     return m.length > 200 ? m.slice(0, 200) + '…' : m;
 }
 
+// Multi-AI model picks: per-browser preference; backend re-validates against the live catalog every run.
+const DB_VERIFY_PICKS_KEY = 'mdkku_db_verify_models';
+let dbVerifyOptions = null; // listModels.verify.admin = {solvers, judges, defaults}
+
+function getDbVerifyPicks() {
+    try {
+        const p = JSON.parse(localStorage.getItem(DB_VERIFY_PICKS_KEY) || 'null');
+        return p && p.solverA && p.solverB && p.judge ? p : null;
+    } catch (e) { return null; }
+}
+
+function verifyModelLabel(id) {
+    id = String(id || '');
+    return id.startsWith('aistudio:') ? id.slice(9) + ' (AI Studio)' : id;
+}
+
+function mvSubNote(served, requested) {
+    return (requested && served !== requested)
+        ? ` <span class="badge bg-warning text-dark">สำรองแทน ${escapeHtml(verifyModelLabel(requested))}</span>` : '';
+}
+
+async function pickMultiAIModels() {
+    if (!dbVerifyOptions) {
+        try {
+            const res = await sendWithRetry({ action: 'listModels' }, 2);
+            if (!res || res.result !== 'success' || !res.verify || !res.verify.admin) throw new Error('no verify options');
+            dbVerifyOptions = res.verify.admin;
+        } catch (e) {
+            Swal.fire('โหลดรายชื่อโมเดลไม่สำเร็จ', 'backend อาจยังไม่ได้ deploy เวอร์ชันที่รองรับการเลือกโมเดล', 'error');
+            return;
+        }
+    }
+    const o = dbVerifyOptions;
+    const cur = getDbVerifyPicks() || o.defaults;
+    const sel = (key, label, list, val) => `
+        <label class="d-flex align-items-center gap-2 mb-2 small text-start"><span style="width:80px">${label}</span>
+        <select class="form-select form-select-sm" data-k="${key}">
+            ${list.map(m => `<option value="${escapeHtml(m)}"${m === val ? ' selected' : ''}>${escapeHtml(verifyModelLabel(m))}</option>`).join('')}
+        </select></label>`;
+    const r = await Swal.fire({
+        title: 'เลือกโมเดล Multi-AI',
+        html: sel('solverA', 'Model A', o.solvers, cur.solverA) + sel('solverB', 'Model B', o.solvers, cur.solverB) +
+            sel('judge', 'Arbiter', o.judges, cur.judge) +
+            '<div class="small text-muted">โมเดลที่เลือกไม่ว่าง → ใช้โมเดลสำรอง แล้วแจ้งในผลตรวจ</div>',
+        showCancelButton: true, showDenyButton: true,
+        confirmButtonText: 'ใช้ชุดนี้', denyButtonText: 'ค่าเริ่มต้น', cancelButtonText: 'ยกเลิก',
+        preConfirm: () => {
+            const p = {};
+            Swal.getHtmlContainer().querySelectorAll('select').forEach(s => { p[s.dataset.k] = s.value; });
+            if (p.solverA === p.solverB) { Swal.showValidationMessage('Model A และ B ต้องไม่ซ้ำกัน'); return false; }
+            return p;
+        }
+    });
+    try {
+        if (r.isConfirmed) localStorage.setItem(DB_VERIFY_PICKS_KEY, JSON.stringify(r.value));
+        else if (r.isDenied) localStorage.removeItem(DB_VERIFY_PICKS_KEY);
+    } catch (e) { /* no storage → defaults every run */ }
+}
+
 /**
  * Multi-AI verify for edit modal (2-Model + Arbiter) — button in Explanation tab.
  * Collects form, POSTs verifyQuestionBatch [qData], shows result card + "Apply to Form" button.
@@ -1793,7 +1852,8 @@ async function askMultiAIForEditModal() {
             questions: [qData],
             username: currentUser.username,
             adminPass: adminPass,
-            sessionToken: (typeof sessionToken === 'string' && sessionToken) || undefined
+            sessionToken: (typeof sessionToken === 'string' && sessionToken) || undefined,
+            models: getDbVerifyPicks() || undefined
         }, 2);
 
         if (res.result !== 'success' || !res.verified || res.verified.length === 0) {
@@ -1868,7 +1928,7 @@ function renderMultiAIResult(v, choices, rowIndexes) {
         return `
         <div class="mb-2 p-2 rounded" style="background:${t.bg}; border-left:4px solid ${t.border};">
             <div class="fw-bold small mb-1" style="color:${t.border};">
-                <i class="fas fa-robot me-1"></i>${t.label} — ${escapeHtml(String(s.model || '?'))}
+                <i class="fas fa-robot me-1"></i>${t.label} — ${escapeHtml(verifyModelLabel(s.model || '?'))}${mvSubNote(s.model, s.requested)}
             </div>
             <div class="small mb-1"><strong>เลือก:</strong> ${choiceLabel(s.choice)}</div>
             <div class="mv-md small">${md(s.rationale)}</div>
@@ -1941,7 +2001,7 @@ function renderMultiAIResult(v, choices, rowIndexes) {
         arbiterCard = `
         <div class="mb-2 p-2 rounded" style="background:#fff7e6; border-left:4px solid #d99a00;">
             <div class="fw-bold small mb-1" style="color:#a67500;">
-                <i class="fas fa-gavel me-1"></i>Arbiter — ${escapeHtml(String(v.judgeModel || 'judge'))} ${confBadge}
+                <i class="fas fa-gavel me-1"></i>Arbiter — ${escapeHtml(verifyModelLabel(v.judgeModel || 'judge'))}${mvSubNote(v.judgeModel, v.requested && v.requested.judge)} ${confBadge}
             </div>
             <div class="small mb-1"><strong>คำตัดสิน:</strong> ${choiceLabel(v.verifiedAnswer)}</div>
             <div class="mv-md small mb-2">${md(v.rationale)}</div>
