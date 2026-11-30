@@ -382,7 +382,7 @@ function showSection(sectionId) {
         // หน้า AI Generate ถูกย้ายเข้าแท็บ Structure แล้ว — ค่า last-section เก่าใน localStorage ยังชี้มาที่นี่ได้
         if (sectionId === 'ai-generate') sectionId = 'structure';
 
-        const adminSections = ['report-inbox', 'database', 'structure', 'converter', 'logs', 'admin-manager', 'announcements', 'ai-models', 'feedback', 'discussion', 'reviews', 'donations'];
+        const adminSections = ['report-inbox', 'database', 'structure', 'converter', 'logs', 'admin-manager', 'announcements', 'ai-models', 'feedback', 'discussion', 'reviews', 'donations', 'pending-exams'];
 
         if (adminSections.includes(sectionId) && !isAdmin) {
             checkAuthBeforeAction(() => showSection(sectionId));
@@ -423,6 +423,8 @@ function showSection(sectionId) {
             loadFeedbackSection();
         } else if (sectionId === 'discussion') {
             loadDiscussionSection();
+        } else if (sectionId === 'pending-exams') {
+            loadPendingExams();
         } else if (sectionId === 'dashboard') {
             loadPriorYearAudit();
         }

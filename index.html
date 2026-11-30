@@ -88,6 +88,9 @@
                 <a href="#" class="list-group-item list-group-item-action" onclick="showSection('converter')">
                     <i class="fas fa-file-code"></i> Converter Tool
                 </a>
+                <a href="#" class="list-group-item list-group-item-action" onclick="showSection('pending-exams')">
+                    <i class="fas fa-inbox"></i> ข้อสอบรออนุมัติ
+                </a>
                 <a href="#" class="list-group-item list-group-item-action" onclick="showSection('announcements')">
                     <i class="fas fa-bullhorn"></i> จัดการประกาศ (Banners)
                 </a>
@@ -1388,6 +1391,49 @@
                     </div>
                 </div>
             </div>
+            <!-- SECTION: Pending exams review (Admin + DEVELOPER — js/pending-exams.js) -->
+            <div id="sec-pending-exams" class="content-section hidden">
+                <div class="card card-dashboard">
+                    <div class="card-header-custom">
+                        <span><i class="fas fa-inbox me-2"></i> ข้อสอบที่นักศึกษาส่งมา (รออนุมัติ)</span>
+                        <div class="d-flex gap-2">
+                            <select id="pending-exams-status" class="form-select form-select-sm" onchange="loadPendingExams()">
+                                <option value="PENDING">รออนุมัติ</option>
+                                <option value="APPROVED">อนุมัติแล้ว</option>
+                                <option value="REJECTED">ปฏิเสธแล้ว</option>
+                                <option value="all">ทั้งหมด</option>
+                            </select>
+                            <button class="btn btn-outline-primary btn-sm shadow-sm" onclick="loadPendingExams()">
+                                <i class="fas fa-sync-alt"></i> รีเฟรช
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <p class="small text-muted mb-2"><i class="fas fa-info-circle"></i>
+                            อนุมัติ = เผยแพร่เข้า Questions ทันที · ข้อที่ต้องแนบรูป (require_img) ให้แนบทีหลังที่หน้า จัดการ Database ·
+                            ต้องล็อกอินด้วย Google (SSO)</p>
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-striped align-middle" style="width:100%" data-mobile-card="true">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 150px;">ส่งเมื่อ</th>
+                                        <th>หมวด</th>
+                                        <th style="width: 180px;">ผู้ส่ง</th>
+                                        <th style="width: 80px;">จำนวน</th>
+                                        <th style="width: 80px;">รอรูป</th>
+                                        <th style="width: 130px;">สถานะ</th>
+                                        <th style="width: 80px;">PDF</th>
+                                        <th style="width: 150px;">จัดการ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="pending-exams-body">
+                                    <!-- Populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
             <!-- SECTION: Peer Discussion moderation (Admin — js/discussion-admin.js) -->
             <div id="sec-discussion" class="content-section hidden">
                 <div class="card card-dashboard">
@@ -2161,6 +2207,7 @@
 <script src="js/announcements.js"></script>
 <script src="js/feedback-admin.js"></script>
 <script src="js/discussion-admin.js"></script>
+<script src="js/pending-exams.js"></script>
 <script src="js/reviews-admin.js"></script>
 <script src="js/donations-admin.js"></script>
 <script src="js/admin-tools.js"></script>
