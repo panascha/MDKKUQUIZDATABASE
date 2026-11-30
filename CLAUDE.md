@@ -42,6 +42,7 @@ Single `index.html` with sidebar navigation. CSS is split into modular files und
 | `js/report.js` | Report review and resolution |
 | `js/splitter.js` | PDF batch-split logic — splits large PDFs into page-range batches before sending to Gemini (configurable `batch-limit`, prompts user via SweetAlert2 if PDF exceeds limit) |
 | `js/gemini.js` | Gemini AI PDF→questions conversion — sends raw PDF pages as `inline_data` to Gemini REST API; parses JSON response into question objects; `GEMINI_API_BASE` + user-supplied key stored in `sessionStorage` |
+| `js/converter-core.js` | Pure converter helpers moved out of `gemini.js` (loaded before it): `buildConverterPrompt`, `buildClinicalBlock`, `parseGeminiResponse(raw, onWarn)`, `validateCategoryFormat(qs, onWarn)`, `strip*`/`sanitizeAnswer`. No DOM/Swal/`globalData`; `gemini.js` passes `dbConverterWarn` as `onWarn`. Harness: `tools/converter-core-harness.cjs` |
 | `js/extractor.js` | PDF image extraction via pdf.js — pulls embedded image objects (`paintImageXObject`/`paintJpegXObject`) from each page; falls back to full-page canvas render; deduplicates via 8×8 fingerprint hash |
 | `js/queue.js` | Concurrent image upload queue — uploads extracted base64 images to GAS `uploadImage` action with concurrency=2, retry×3, exponential backoff; tracks status per `imgAssignments` entry |
 | `js/converter.js` | Legacy data import/conversion tools; orchestrates the full PDF→Gemini→upload→save pipeline |
