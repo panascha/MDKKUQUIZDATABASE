@@ -108,7 +108,8 @@ function buildConverterPrompt(additionalPrompt, pageNote, allowedCats, forcedCat
       "category": ["ชื่อวิชา_กลุ่มข้อสอบ", "ชื่อวิชา_กลุ่มวิชาย่อย_หัวข้อ"],
       "pageHint": <หมายเลขหน้า PDF>,
       "select": "",
-      "state": false
+      "state": false,
+      "aiFill": ""
     }
   ]
 }
@@ -150,11 +151,11 @@ function buildConverterPrompt(additionalPrompt, pageNote, allowedCats, forcedCat
    ถ้าข้อไหนอ่านไม่ชัดหรือตัวเลือกไม่ครบ ให้ใส่เท่าที่อ่านได้ — ต้องมีรายการของข้อนั้นอยู่เสมอ ห้ามตัดทิ้ง
    เขียน explain ให้กระชับได้ แต่ต้องครบทุกข้อ — "ครบทุกข้อ" สำคัญกว่า "อธิบายยาว"
 9. ถ้าโจทย์ต้นฉบับไม่สมบูรณ์ (ประโยคขาดหาย/พิมพ์ตกหล่น/อ่านไม่ครบ) และคุณต้องเติมข้อความให้สมบูรณ์เพื่อให้อ่านเข้าใจได้
-   ให้ต่อท้าย problem ด้วย " [⚠️ เพิ่มเติมเพื่อความสมบูรณ์: <สรุปสั้นๆ ว่าเติมอะไรไป>]" เพื่อให้ผู้ตรวจทานรู้ว่าส่วนนั้น AI เติมเอง ไม่ใช่ต้นฉบับ
-   ยกเว้นกรณีที่สิ่งที่เติมคือ "ตัวเลือก" ให้ครบ 5 — ให้ต่อท้าย problem ด้วยแท็กนี้ตรงเป๊ะทุกตัวอักษร ห้ามดัดแปลงหรือใส่ชื่อตัวเลือกในแท็ก:
-   " [⚠️ เพิ่มเติมเพื่อความสมบูรณ์: เพิ่มตัวเลือกเพื่อให้ตัวเลือกครบ 5 ตัวเลือก]"
+   ให้ใส่สรุปสั้นๆ ว่าเติมอะไรไปในช่อง "aiFill" ของข้อนั้น (ข้อที่ไม่ได้เติมอะไร ให้ "aiFill": "")
+   ห้ามเขียนแท็กหรือหมายเหตุแบบ [⚠️ ...] ลงใน problem, choices, answer หรือ explain เด็ดขาด — ช่องเหล่านี้นักศึกษาเห็นตรงๆ
+   ถ้าสิ่งที่เติมคือ "ตัวเลือก" ให้ครบ 5 — ใส่ "aiFill": "เพิ่มตัวเลือกเพื่อให้ตัวเลือกครบ 5 ตัวเลือก"
    แล้วระบุตัวเลือกที่เติมไว้เป็นย่อหน้าสุดท้ายของ explain ในรูปแบบ "*(หมายเหตุ: ตัวเลือกที่สร้างเสริมคือ <ตัวเลือกที่เติม เช่น E. Tamsulosin>)*"
-   ข้อความ [⚠️ ...] นี้ใช้ได้เฉพาะต่อท้าย problem เท่านั้น ห้ามใส่ลงใน choices เด็ดขาด — ถ้าตัวเลือกขาดหายให้เว้นไว้ตามกฎข้อ 1${expectCount > 0 ? `\n\n**จำนวนข้อขั้นต่ำ:** ชุดนี้นับได้ "อย่างน้อย" ${expectCount} ข้อ (อาจมีมากกว่านี้)
+   ถ้าตัวเลือกขาดหายและไม่ได้เติม ให้เว้นไว้ตามกฎข้อ 1${expectCount > 0 ? `\n\n**จำนวนข้อขั้นต่ำ:** ชุดนี้นับได้ "อย่างน้อย" ${expectCount} ข้อ (อาจมีมากกว่านี้)
    ต้องคืน questions ไม่น้อยกว่า ${expectCount} รายการ และถ้าเห็นข้อมากกว่านั้น ให้คืนมาให้ครบทุกข้อที่เห็น — ห้ามหยุดที่ ${expectCount}${rangeNote}` : ''}${forcedCat0 ? `\n\n**บังคับใช้แทนกฎข้อ 5:** category[0] ของทุกข้อต้องเป็น "${forcedCat0}" เท่านั้น — คัดลอกตรงเป๊ะ ห้ามเปลี่ยน` : ''}${buildClinicalBlock(clinicalOpts, forcedCat0)}${buildAllowedTopicsBlock(allowedCats)}${pageNote ? '\n' + pageNote : ''}${additionalPrompt ? '\n' + additionalPrompt : ''}`;
 
     return prompt;
@@ -367,6 +368,24 @@ function validateCategoryFormat(questions, onWarn) {
         }
     });
     if (malformed.length > 0 && onWarn) onWarn({ type: 'category_format', malformed });
+}
+
+// เน็ตกันหลุดกฎข้อ 9: โมเดลเก่า/ดื้ออาจยังเขียนแท็ก [⚠️ เพิ่มเติมเพื่อความสมบูรณ์: …] ลงช่องที่นักศึกษาเห็น
+// ย้าย inner ไป q.aiFill แล้วตัดออกจาก problem / choices (ทีละช่อง) / answer พร้อมกัน — answer ต้องยังตรงกับ choices แบบตรงเป๊ะ
+const FILL_TAG_RE = /\s*(?:\*\*)?\[⚠️?\s*เพิ่มเติมเพื่อความสมบูรณ์:?\s*([^\]]*)\](?:\*\*)?:?/g;
+function extractFillTags(q) {
+    const notes = [];
+    const strip = s => String(s == null ? '' : s).replace(FILL_TAG_RE, (m, inner) => {
+        if (inner.trim()) notes.push(inner.trim());
+        return '';
+    }).trim();
+    q.problem = strip(q.problem);
+    if (typeof q.choices === 'string') q.choices = q.choices.split('///').map(strip).join('///');
+    q.answer = strip(q.answer);
+    q.explain = strip(q.explain);
+    const own = String(q.aiFill || '').trim();
+    q.aiFill = [own].concat(notes.filter(n => n !== own)).filter(Boolean).join(' · ');
+    return q;
 }
 
 // ตัด /// ที่หลุดมาในเนื้อความ — /// คือตัวคั่นของชีต (choices/img) ถ้าอยู่ในโจทย์/ตัวเลือกจะแตกเป็นหลายช่อง

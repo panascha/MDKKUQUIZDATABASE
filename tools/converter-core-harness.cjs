@@ -96,6 +96,18 @@ if (hasCore) {
     ctx.validateCategoryFormat([{ category: ['bad cat'] }]);
     check('no onWarn = silent, no throw', swalCalls.length === 0);
     check('dbConverterWarn defined in gemini.js', typeof ctx.dbConverterWarn === 'function');
+
+    const TAG = ' [⚠️ เพิ่มเติมเพื่อความสมบูรณ์: เพิ่มตัวเลือกเพื่อให้ตัวเลือกครบ 5 ตัวเลือก]';
+    const f1 = ctx.extractFillTags({ problem: 'โจทย์' + TAG, choices: 'a///b///c///d///e', answer: 'a', explain: 'x' });
+    check('fill tag: stripped from problem', f1.problem === 'โจทย์', f1.problem);
+    check('fill tag: moved to aiFill', f1.aiFill === 'เพิ่มตัวเลือกเพื่อให้ตัวเลือกครบ 5 ตัวเลือก', f1.aiFill);
+    const f2 = ctx.extractFillTags({ problem: 'p', choices: 'a///Pseudomonas **[⚠️ เพิ่มเติมเพื่อความสมบูรณ์: เติม E]**', answer: 'Pseudomonas **[⚠️ เพิ่มเติมเพื่อความสมบูรณ์: เติม E]**', explain: '', aiFill: 'เติม E' });
+    check('fill tag: choice + answer stay exact-match', f2.choices === 'a///Pseudomonas' && f2.answer === 'Pseudomonas', f2.choices + ' | ' + f2.answer);
+    check('fill tag: aiFill not duplicated', f2.aiFill === 'เติม E', f2.aiFill);
+    const f3 = ctx.extractFillTags({ problem: 'p', choices: 'a', answer: 'a', explain: '**[⚠️ หมายเหตุข้อสอบจริง]:** ถูกสองข้อ' });
+    check('fill tag: other ⚠️ tags untouched, aiFill empty', f3.explain === '**[⚠️ หมายเหตุข้อสอบจริง]:** ถูกสองข้อ' && f3.aiFill === '', f3.explain + ' | ' + f3.aiFill);
+    const p = ctx.buildConverterPrompt('', '', [], '', 0, 0);
+    check('prompt: no tag instruction left, aiFill field present', !/ต่อท้าย problem ด้วย/.test(p) && /"aiFill"/.test(p));
 }
 
 // ── 3. load order + duplicate top-level names ──

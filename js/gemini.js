@@ -734,6 +734,7 @@ async function runGeminiConversionInner(file, filename) {
         q.answer = stripDelimiter(q.answer);
         q.problem = stripDelimiter(q.problem);
         q.explain = stripDelimiter(q.explain);
+        extractFillTags(q);
         q.problem = stripImagePlaceholder(stripChoiceTail(q.problem, q.choices));
         q.choices = stripChoiceLetters(q.choices);
         q.answer = sanitizeAnswer(q.answer, q.choices);
@@ -785,6 +786,15 @@ async function runGeminiConversionInner(file, filename) {
                 : numberGaps.length > 0
                     ? `⚠️ แปลงได้ ${allQuestions.length} ข้อ — ตรวจพบข้อสอบตกหล่น: ข้อ ${numberGaps.slice(0, 10).join(', ')} หายไป`
                     : `✅ แปลงสำเร็จ ${allQuestions.length} ข้อ`;
+
+    // กฎข้อ 9: หมายเหตุ "AI เติมเอง" ไม่ลงชีต — โชว์ที่นี่ก่อนกดบันทึกเท่านั้น
+    const aiFilled = allQuestions.filter(q => q.aiFill)
+        .map(q => ({ problem: String(q.problem || '').slice(0, 60), aiFill: q.aiFill }));
+    if (aiFilled.length) {
+        convDiagnostics.push({ label: 'ai-fill', questions: aiFilled });
+        console.table(aiFilled);
+        statusEl.textContent += ` · ⚠️ AI เติมข้อความเอง ${aiFilled.length} ข้อ (ตรวจก่อนบันทึก — รายการใน console: convDiagnostics)`;
+    }
 
     return {
         total: allQuestions.length,
