@@ -58,7 +58,7 @@ async function fetchGAS(buildUrl, retries = 3) {
             continue;
         }
 
-        return JSON.parse(text);
+        return window.cleanDeep(JSON.parse(text)); // กรองโค้ดอันตรายที่ทางเข้า — ดู safe-html.js
     }
 }
 
@@ -135,7 +135,7 @@ async function sendWithRetry(payload, retries = 3, signal = null) {
         let resJson;
         const rawText = await response.text();
         try {
-            resJson = JSON.parse(rawText);
+            resJson = window.cleanDeep(JSON.parse(rawText));
         } catch (parseErr) {
             const trimmed = rawText.trim();
             const actionUndefined = trimmed === 'Action not defined';
@@ -252,16 +252,6 @@ async function sendAdminAction(actionName, dataObj, skipReload = false, skipTabl
         }
     }
 
-async function hashPassword(password) {
-        // ... (โค้ด hashPassword เดิม) ...
-        const encoder = new TextEncoder();
-        const data = encoder.encode(password);
-        const hash = await crypto.subtle.digest('SHA-256', data);
-        return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
-        // ... (จบโค้ด hashPassword เดิม) ...
-    }
-
-
 // ─────────────────────────────────────────────────────
 // SUPABASE READ LAYER — Phase 1, slice `questions` เท่านั้น
 //
@@ -309,7 +299,7 @@ async function sbFetch(path, init, retries = 3) {
             continue;
         }
 
-        return response.json();
+        return window.cleanDeep(await response.json());
     }
 }
 

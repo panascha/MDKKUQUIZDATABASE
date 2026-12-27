@@ -464,32 +464,6 @@ async function deleteQuestion() {
         // ... (จบโค้ด deleteQuestion เดิม) ...
     }
 
-function previewEditImage() {
-        // ... (โค้ด previewEditImage เดิม) ...
-        const url = $('#edit-img').val();
-        if (url) {
-            $('#edit-img-preview').attr('src', transformUrl(url.split('///')[0]));
-            $('#edit-img-preview-box').removeClass('d-none');
-        } else {
-            $('#edit-img-preview-box').addClass('d-none');
-        }
-        // ... (จบโค้ด previewEditImage เดิม) ...
-    }
-
-const handleImageInput = () => {
-        // ... (โค้ด handleImageInput เดิม) ...
-        const rawUrl = $('#edit-img').val();
-        if (!rawUrl) {
-            editImageArray = [];
-            $('#edit-image-gallery-container').hide();
-            return;
-        }
-        editImageArray = rawUrl.split('///').map(u => u.trim()).filter(u => u !== "");
-        editImageIndex = 0;
-        updateEditImageGallery();
-        // ... (จบโค้ด handleImageInput เดิม) ...
-    };
-
 function renderCategoriesUI(categoryArray) {
         const $container = $('#dynamic-categories-container');
         $container.empty();
@@ -514,7 +488,7 @@ function _renderNewCategoryRow(selectedCategoryID = null) {
 
         let subjectOptions = `<option value="">-- เลือกวิชา --</option>`;
         subjects.sort().forEach(s => {
-            subjectOptions += `<option value="${s}">${s}</option>`;
+            subjectOptions += `<option value="${window.escHtml(s)}">${s}</option>`;
         });
 
         let selectedSubject = '';
@@ -542,7 +516,7 @@ function _renderNewCategoryRow(selectedCategoryID = null) {
             </select>
             <select class="form-select form-select-sm category-id-select" onchange="syncCategoriesToHiddenInput()" style="flex: 2;">
                 <option value="">-- หัวข้อ/Category --</option>
-                ${(selectedCategoryID && !selectedSubject) ? `<option value="${selectedCategoryID}" selected>${selectedCategoryID} (ไม่พบในฐานข้อมูล)</option>` : ''}
+                ${(selectedCategoryID && !selectedSubject) ? `<option value="${window.escHtml(selectedCategoryID)}" selected>${selectedCategoryID} (ไม่พบในฐานข้อมูล)</option>` : ''}
             </select>
             <button class="btn btn-sm btn-outline-danger" type="button" onclick="removeCategoryRow(this)">
                 <i class="fas fa-times"></i>
@@ -586,7 +560,7 @@ function updateGroupSelect(selectElement) {
             const groups = [...new Set(relatedCategory.map(t => t.AccordionGroup))].filter(g => g);
 
             groups.sort().forEach(g => {
-                $groupSelect.append(`<option value="${g}">${g}</option>`);
+                $groupSelect.append(`<option value="${window.escHtml(g)}">${g}</option>`);
             });
         }
         syncCategoriesToHiddenInput();
@@ -605,7 +579,7 @@ function updateCategorySelect(selectElement) {
             const categories = globalData.category.filter(t => t.SubjectRef === subjId && t.AccordionGroup === groupName);
             categories.sort((a, b) => a.CategoryName.localeCompare(b.CategoryName));
             categories.forEach(t => {
-                $categorySelect.append(`<option value="${t.CategoryID}">${t.CategoryName} (${t.CategoryID})</option>`);
+                $categorySelect.append(`<option value="${window.escHtml(t.CategoryID)}">${t.CategoryName} (${t.CategoryID})</option>`);
             });
         }
         syncCategoriesToHiddenInput();
@@ -862,7 +836,7 @@ function renderChoicePreview($inputEl) {
             if ($promptText) $promptText.hide();
 
             // ฉีดโค้ด SVG ลงไปเพื่อให้ Browser วาดภาพ
-            $svgArea.html(text).show();
+            $svgArea.html(window.cleanHtml(text)).show();
             $previewContainer.show().css('display', 'flex');
             $item.removeClass('border-warning bg-warning-subtle');
         }
@@ -936,7 +910,7 @@ function updateEditImageGallery() {
         let currentSrc = editImageArray[editImageIndex];
         if (currentSrc.startsWith('<svg')) {
             $img.hide();
-            $svgRender.html(currentSrc).show(); // ใส่ Code SVG เข้าไปตรงๆ
+            $svgRender.html(window.cleanHtml(currentSrc)).show(); // ใส่ Code SVG เข้าไปตรงๆ
         } else {
             $svgRender.hide().empty();
             if (currentSrc.startsWith('http')) {
@@ -1001,29 +975,13 @@ function addImageRow(value = "") {
                     <i class="fas fa-upload"></i>
                     <input type="file" class="d-none" accept="image/*" onchange="handleFileUpload(this, 'Main')">
                 </label>
-                <input type="text" class="form-control image-url-input" value="${value}" placeholder="Link รูปภาพ...">
+                <input type="text" class="form-control image-url-input" value="${window.escHtml(value)}" placeholder="Link รูปภาพ...">
                 <button class="btn btn-outline-danger" type="button" onclick="removeImageRowWithTrash(this)">
                     <i class="fas fa-trash-alt"></i>
                 </button>
             </div>
         </div>`;
         $container.append(rowHtml);
-    }
-
-function addNewImageRow() {
-        addImageRow("");
-    }
-
-function removeImageRow(btn) {
-        // ... (โค้ด removeImageRow เดิม) ...
-        const rowCount = $('#dynamic-images-container .image-input-item').length;
-        if (rowCount <= 1) {
-            $(btn).closest('.image-input-item').find('input').val('');
-        } else {
-            $(btn).closest('.image-input-item').remove();
-        }
-        syncImagesToHiddenInput();
-        // ... (จบโค้ด removeImageRow เดิม) ...
     }
 
 function syncImagesToHiddenInput() {
@@ -1105,7 +1063,7 @@ function openImageLibrary() {
                         const encodedSvg = encodeURIComponent(item);
 
                         previewHtml = `
-        <div class="library-item svg-item" onclick="selectImageFromLibraryEncoded('${encodedSvg}')" title="คลิกเพื่อใช้ SVG นี้">
+        <div class="library-item svg-item" onclick="selectImageFromLibraryEncoded('${window.escJs(encodedSvg)}')" title="คลิกเพื่อใช้ SVG นี้">
             <div class="svg-preview-box">${item}</div>
         </div>`;
                     }
@@ -1113,7 +1071,7 @@ function openImageLibrary() {
                     // กรณีเป็นรูปภาพปกติ (URL)
                     else {
                         previewHtml = `
-                        <div class="library-item" onclick="selectImageFromLibrary('${item}')" title="คลิกเพื่อใช้รูปนี้">
+                        <div class="library-item" onclick="selectImageFromLibrary('${window.escJs(item)}')" title="คลิกเพื่อใช้รูปนี้">
                             <img src="${transformUrl(item)}" loading="lazy">
                         </div>`;
                     }
@@ -1342,20 +1300,6 @@ async function promptRestoreImage() {
             } else { throw new Error(res.message); }
         } catch (e) { Swal.fire('Error', e.message, 'error'); }
         finally { $('#loading-overlay').hide(); }
-    }
-
-async function removeChoiceRowWithTrash(btn) {
-        const $row = $(btn).closest('.choice-item');
-        const urlValue = $row.find('.choice-text-input').val().trim();
-
-        // ถ้าเป็นลิงก์รูป ให้ถามเรื่องถังขยะก่อน
-        if (urlValue.includes('drive.google.com')) {
-            const isTrashed = await handleImageTrash(urlValue);
-            if (!isTrashed) return; // ยกเลิก
-        }
-
-        $row.remove();
-        syncChoicesToHiddenInput();
     }
 
 async function handleImageTrash(url) {
@@ -1658,7 +1602,7 @@ function updateExplainMediaGallery() {
         $('#explain-pdf-preview-link').attr('href', window.transformUrl(currentSrc));
         $pdfRender.show().css('display', 'flex');
     } else if (type === 'svg') {
-        $svgRender.html(currentSrc).show();
+        $svgRender.html(window.cleanHtml(currentSrc)).show();
     } else {
         if (currentSrc.startsWith('http')) {
             $img.attr('src', transformUrl(currentSrc)).show();

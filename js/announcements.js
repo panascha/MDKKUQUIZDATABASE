@@ -38,10 +38,10 @@ window.renderAnnouncementsList = function () {
                 <td class="text-center align-middle" data-label="สถานะใช้งาน">${activeBadge}</td>
                 <td class="text-center align-middle" data-label="ลำดับ">${ann.Order}</td>
                 <td class="text-center align-middle" data-label="การกระทำ">
-                    <button class="btn btn-sm btn-outline-primary me-1" onclick="openEditAnnouncementModal('${ann.Id}')">
+                    <button class="btn btn-sm btn-outline-primary me-1" onclick="openEditAnnouncementModal('${window.escJs(ann.Id)}')">
                         <i class="fas fa-edit"></i>
                     </button>
-                    <button class="btn btn-sm btn-outline-danger" onclick="deleteAnnouncement('${ann.Id}')">
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteAnnouncement('${window.escJs(ann.Id)}')">
                         <i class="fas fa-trash-alt"></i>
                     </button>
                 </td>

@@ -36,7 +36,7 @@ function renderAiGeneratePanel() {
     let opts = '<option value="">-- เลือกวิชา --</option>';
     subjects.forEach(s => {
         const n = counts[s] || 0;
-        opts += `<option value="${s}" data-count="${n}">${s} (${n} ข้อ)</option>`;
+        opts += `<option value="${window.escHtml(s)}" data-count="${n}">${s} (${n} ข้อ)</option>`;
     });
     sel.html(opts);
     if (prev && subjects.includes(prev)) sel.val(prev);

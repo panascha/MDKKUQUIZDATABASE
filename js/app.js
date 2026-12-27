@@ -442,7 +442,6 @@ $(document).ready(function () {
         // --- 2.5 Initial Data & Table Setup ---
         initPublicTable();
         initAdminTable();
-        //initStructureTables();
         setupConverterMultiEdit();
 
         // Async init: hydrate + await auth → choose delta or full
@@ -1198,7 +1197,7 @@ function populateFilters() {
         // --- 2. สร้างรายการ Subject Options ตามปกติ ---
         const subjects = [...new Set(globalData.structure.map(s => s.SubjectID))].sort();
         let subjOpts = '<option value="">All Subjects</option>';
-        subjects.forEach(s => subjOpts += `<option value="${s}">${s}</option>`);
+        subjects.forEach(s => subjOpts += `<option value="${window.escHtml(s)}">${s}</option>`);
 
         // อัปเดต HTML ของ Subject Select ทุกตัว
         $('#search-subject-filter, #db-subject-filter, #struct-subject-filter, #report-subject-filter').html(subjOpts);
@@ -1209,9 +1208,9 @@ function populateFilters() {
         subjects.forEach(subj => {
             const catsInSubj = globalData.category.filter(c => c.SubjectRef === subj);
             if (catsInSubj.length > 0) {
-                categoryOpts += `<optgroup label="${subj}">`;
+                categoryOpts += `<optgroup label="${window.escHtml(subj)}">`;
                 catsInSubj.forEach(t => {
-                    categoryOpts += `<option value="${t.CategoryID}">${t.CategoryName}</option>`;
+                    categoryOpts += `<option value="${window.escHtml(t.CategoryID)}">${t.CategoryName}</option>`;
                 });
                 categoryOpts += `</optgroup>`;
             }
@@ -1221,7 +1220,7 @@ function populateFilters() {
         if (orphanCats.length > 0) {
             categoryOpts += `<optgroup label="Others">`;
             orphanCats.forEach(t => {
-                categoryOpts += `<option value="${t.CategoryID}">${t.CategoryName} (${t.CategoryID})</option>`;
+                categoryOpts += `<option value="${window.escHtml(t.CategoryID)}">${t.CategoryName} (${t.CategoryID})</option>`;
             });
             categoryOpts += `</optgroup>`;
         }
@@ -1257,8 +1256,8 @@ function populateFilters() {
                 seen.add(s.SubjectID);
             }
         });
-        $('#subjectIdList').html(uniqueSubjects.map(s => `<option value="${s.SubjectID}">`).join(''));
-        $('#subjectNameList').html(uniqueSubjects.map(s => `<option value="${s.SubjectName}">`).join(''));
+        $('#subjectIdList').html(uniqueSubjects.map(s => `<option value="${window.escHtml(s.SubjectID)}">`).join(''));
+        $('#subjectNameList').html(uniqueSubjects.map(s => `<option value="${window.escHtml(s.SubjectName)}">`).join(''));
         populateConverterSubjectPicker(); // edit 2: year→subject cascade ในหน้า Converter
 
         // --- 6. ซิงค์ค่าที่ Filter ในตาราง (ถ้ามี) กับ Dropdown ตามที่ User เคยเลือกไว้ก่อนหน้า ---
@@ -1301,7 +1300,7 @@ function updateCategoryDropdown(subjectId, targetSelector) {
         filteredCats.sort((a, b) => a.CategoryID.localeCompare(b.CategoryID));
 
         filteredCats.forEach(t => {
-            options += `<option value="${t.CategoryID}">${t.CategoryName}</option>`;
+            options += `<option value="${window.escHtml(t.CategoryID)}">${t.CategoryName}</option>`;
         });
 
         $(targetSelector).html(options);

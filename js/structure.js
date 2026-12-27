@@ -294,7 +294,7 @@ function renderHealthAudit() {
 
     const shown = list.slice(0, _healthLimit);
     const badge = (on, cls, icon, txt, id) =>
-        `<button type="button" class="struct-pdf-badge ${cls} ${on ? 'on' : 'off'} health-pdf-badge" data-crud="srcPdf" data-id1="${id}" title="${on ? 'แก้ไขลิงก์ PDF' : 'วางลิงก์ Drive'}"><i class="fas ${icon}"></i> ${txt}</button>`;
+        `<button type="button" class="struct-pdf-badge ${cls} ${on ? 'on' : 'off'} health-pdf-badge" data-crud="srcPdf" data-id1="${window.escHtml(id)}" title="${on ? 'แก้ไขลิงก์ PDF' : 'วางลิงก์ Drive'}"><i class="fas ${icon}"></i> ${txt}</button>`;
     let html = shown.length ? `<div class="table-responsive"><table class="table table-sm align-middle health-table">
         <thead><tr><th>วิชา</th><th>กลุ่ม</th><th>หัวข้อ / ID</th><th class="text-end">ข้อ</th><th>PDF</th><th class="text-end">จัดการ</th></tr></thead><tbody>` : '';
     shown.forEach(r => {
@@ -306,8 +306,8 @@ function renderHealthAudit() {
             <td class="text-end"><span class="struct-q-count${r.empty ? ' zero' : ''}">${r.n}</span>${r.empty ? ' <span class="badge bg-warning text-dark"><i class="fas fa-triangle-exclamation"></i> 0 ข้อ</span>' : ''}</td>
             <td style="white-space:nowrap">${badge(r.hasExam, 'exam', 'fa-file-pdf', 'Exam', id)} ${badge(r.hasKey, 'key', 'fa-key', 'Key', id)}</td>
             <td class="text-end" style="white-space:nowrap"><div class="d-inline-flex gap-1">
-                <button class="btn-node btn-src" data-crud="srcPdf" data-id1="${id}" title="PDF ต้นฉบับ (ข้อสอบ/เฉลย)"><i class="fas fa-paperclip"></i></button>
-                ${r.empty ? `<button class="btn btn-sm btn-outline-danger" data-crud="deleteCat" data-id1="${id}" title="ลบหัวข้อ"><i class="fas fa-trash"></i> Delete Category</button>` : ''}
+                <button class="btn-node btn-src" data-crud="srcPdf" data-id1="${window.escHtml(id)}" title="PDF ต้นฉบับ (ข้อสอบ/เฉลย)"><i class="fas fa-paperclip"></i></button>
+                ${r.empty ? `<button class="btn btn-sm btn-outline-danger" data-crud="deleteCat" data-id1="${window.escHtml(id)}" title="ลบหัวข้อ"><i class="fas fa-trash"></i> Delete Category</button>` : ''}
             </div></td></tr>`;
     });
     if (shown.length) html += `</tbody></table></div>`;
@@ -608,21 +608,21 @@ async function crudAction(type, id1, id2) {
                                 <label class="form-label fw-bold small text-primary">
                                     <i class="fas fa-code me-1"></i>รหัสวิชา (Subject ID)
                                 </label>
-                                <input id="swal-subj-id" class="form-control form-control-sm bg-light" readonly value="${subj.SubjectID}" style="border: 1px solid #dee2e6; border-radius: 6px;">
+                                <input id="swal-subj-id" class="form-control form-control-sm bg-light" readonly value="${window.escHtml(subj.SubjectID)}" style="border: 1px solid #dee2e6; border-radius: 6px;">
                             </div>
                             
                             <div class="mb-3">
                                 <label class="form-label fw-bold small text-primary">
                                     <i class="fas fa-calendar-alt me-1"></i>ชั้นปี (Year)
                                 </label>
-                                <input id="swal-subj-year" type="number" class="form-control form-control-sm" placeholder="เช่น 1, 2, 3" value="${subj.Year || ''}" style="border: 1px solid #ced4da; border-radius: 6px; padding: 0.5rem;">
+                                <input id="swal-subj-year" type="number" class="form-control form-control-sm" placeholder="เช่น 1, 2, 3" value="${window.escHtml(subj.Year || '')}" style="border: 1px solid #ced4da; border-radius: 6px; padding: 0.5rem;">
                             </div>
                             
                             <div class="mb-2">
                                 <label class="form-label fw-bold small text-primary">
                                     <i class="fas fa-book me-1"></i>ชื่อวิชา (Subject Name)
                                 </label>
-                                <input id="swal-subj-name" class="form-control form-control-sm" placeholder="ชื่อวิชาเต็ม" value="${subj.SubjectName || ''}" style="border: 1px solid #ced4da; border-radius: 6px; padding: 0.5rem;">
+                                <input id="swal-subj-name" class="form-control form-control-sm" placeholder="ชื่อวิชาเต็ม" value="${window.escHtml(subj.SubjectName || '')}" style="border: 1px solid #ced4da; border-radius: 6px; padding: 0.5rem;">
                             </div>
                         </div>
                     `,
@@ -748,45 +748,6 @@ async function crudAction(type, id1, id2) {
         }
     }
 
-function confirmDelete(text) {
-        // ... (โค้ด confirmDelete เดิม) ...
-        return Swal.fire({
-            title: 'ยืนยันการลบ?',
-            text: text,
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#d33'
-        }).then(res => res.isConfirmed);
-        // ... (จบโค้ด confirmDelete เดิม) ...
-    }
-
-function editCategoryInline(catID) {
-        // ... (โค้ด editCategoryInline เดิม) ...
-        const cat = globalData.category.find(c => c.CategoryID === catID);
-        if (!cat) return;
-
-        Swal.fire({
-            title: 'แก้ไขหัวข้อ',
-            html: `
-                <input id="swal-cat-name" class="swal2-input" placeholder="Display Name" value="${cat.CategoryName}">
-                <input id="swal-cat-group" class="swal2-input" placeholder="Accordion Group" value="${cat.AccordionGroup}">
-            `,
-            showCancelButton: true,
-            confirmButtonText: 'บันทึก',
-            preConfirm: () => {
-                return {
-                    CategoryName: document.getElementById('swal-cat-name').value,
-                    AccordionGroup: document.getElementById('swal-cat-group').value
-                }
-            }
-        }).then((result) => {
-            if (result.isConfirmed) {
-                Swal.fire('กำลังพัฒนา', 'ระบบบันทึกการแก้ไขหัวข้อกำลังอยู่ในการดำเนินการ', 'info');
-            }
-        });
-        // ... (จบโค้ด editCategoryInline เดิม) ...
-    }
-
 async function saveNewCategory() {
         // ... (โค้ด saveNewCategory เดิม) ...
         if (!confirmAdmin()) return;
@@ -817,7 +778,7 @@ function openAddCategoryModal(subjectId = null, groupName = null) {
         const subjects = [...new Set(globalData.structure.map(s => s.SubjectID))];
         let opts = '<option value="">-- Select Subject --</option>';
         // ใช้ template literal เพื่อตรวจสอบและตั้งค่า 'selected'
-        subjects.forEach(s => opts += `<option value="${s}" ${subjectId === s ? 'selected' : ''}>${s}</option>`);
+        subjects.forEach(s => opts += `<option value="${window.escHtml(s)}" ${subjectId === s ? 'selected' : ''}>${s}</option>`);
 
         $('#new-category-subject').html(opts);
 

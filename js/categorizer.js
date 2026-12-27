@@ -22,7 +22,7 @@ function renderCatAiPanel() {
     const prev = sel.val();
     let opts = '<option value="">-- เลือกวิชา --</option>';
     subjects.forEach(s => {
-        opts += `<option value="${s}">${s} (${counts[s] || 0} ข้อ)</option>`;
+        opts += `<option value="${window.escHtml(s)}">${s} (${counts[s] || 0} ข้อ)</option>`;
     });
     sel.html(opts);
     if (prev && subjects.includes(prev)) sel.val(prev);

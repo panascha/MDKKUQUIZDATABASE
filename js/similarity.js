@@ -21,11 +21,6 @@ function gramSimilarity(a, b) {
     return (2 * intersect) / (a.grams.size + b.grams.size);
 }
 
-// category-name key: trim, collapse whitespace, lowercase
-function normalizeCatKey(name) {
-    return String(name || '').replace(/\s+/g, ' ').trim().toLowerCase();
-}
-
 // All pairs with gramSimilarity >= threshold. items: [{ id, text }]. Returns { pairs:[{a,b,sim}] (a,b = indexes
 // into items, sim desc), truncated }. Self-contained apart from the three functions above (it is also run
 // inside a Web Worker built from their source — keep it free of other globals).

@@ -880,7 +880,7 @@ function renderPreview() {
                 <span class="badge bg-${color}">${textMap[status]}</span><br>
                 <span class="badge bg-secondary">#${i + 1}</span>
                 ${requireImg ? '<br><span class="badge bg-warning text-dark mt-1" style="font-size:0.6em">รูปภาพ</span>' : ''}
-                ${dupFlag ? `<br><span class="badge ${dupFlag.type === 'exact' ? 'bg-danger' : 'bg-warning text-dark'} mt-1" style="font-size:0.6em" title="${dupFlag.label}"><i class="fas fa-clone"></i> ${dupFlag.type === 'exact' ? 'ซ้ำ' : 'คล้าย'}</span>` : ''}
+                ${dupFlag ? `<br><span class="badge ${dupFlag.type === 'exact' ? 'bg-danger' : 'bg-warning text-dark'} mt-1" style="font-size:0.6em" title="${window.escHtml(dupFlag.label)}"><i class="fas fa-clone"></i> ${dupFlag.type === 'exact' ? 'ซ้ำ' : 'คล้าย'}</span>` : ''}
                 ${dupFlag ? `<button class="btn btn-sm ${convSkippedRows.has(i) ? 'btn-secondary' : 'btn-outline-danger'} d-block w-100 mt-1 px-2" onclick="toggleSkipDuplicate(${i})" title="${convSkippedRows.has(i) ? 'ยกเลิกการข้าม — จะนำเข้าข้อนี้ตามปกติ' : 'ข้ามข้อนี้ — จะไม่ถูกนำเข้า เพราะซ้ำ/คล้ายของเดิม'}">${convSkippedRows.has(i) ? '↩ ยกเลิกข้าม' : '⊘ ข้าม'}</button>` : ''}
                 <button class="btn btn-sm btn-primary d-block w-100 mt-1 px-2" onclick="openConverterEditModal(${i})" title="แก้ไขข้อสอบ"><i class="fas fa-pen me-1"></i>แก้ไข</button>
                 <button class="btn btn-sm ${requireImg ? 'btn-warning' : 'btn-outline-secondary'} d-block w-100 mt-1 px-2" onclick="toggleRequireImgFlag(${i})" title="สลับสถานะต้องมีรูปภาพแบบด่วน"><i class="fas fa-image"></i></button>
@@ -1398,10 +1398,6 @@ async function detectExamMeta(pdfDoc) {
     } catch (e) {
         return { type: null, batch: null }; // detect พังต้องไม่ล้มการโหลด PDF
     }
-}
-
-async function detectExamGroupType(pdfDoc) {
-    return (await detectExamMeta(pdfDoc)).type;
 }
 
 // เติมรหัสวิชาให้อัตโนมัติจากชื่อไฟล์ (เช่น MD52_SKIN_MCQ1.pdf -> SKIN) — เติมเฉพาะตอนช่องยังว่าง
@@ -2600,19 +2596,6 @@ function _convOpenAuditEdit(qId) {
 }
 
 // ─── Fix recompressBase64 (async img.onload) ─────────────────────────────
-
-async function recompressBase64(base64, quality) {
-    const img = new Image();
-    await new Promise((resolve, reject) => {
-        img.onload = resolve;
-        img.onerror = reject;
-        img.src = base64;
-    });
-    const c = document.createElement('canvas');
-    c.width = img.width; c.height = img.height;
-    c.getContext('2d').drawImage(img, 0, 0);
-    return c.toDataURL('image/jpeg', quality || 0.8);
-}
 
 // Switch between AI and Manual converter modes
 function switchConverterMode(mode) {

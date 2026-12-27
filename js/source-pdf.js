@@ -113,7 +113,7 @@ function spTestOpen(textareaId) {
 // คู่มือ (ภาษาไทย 4 ขั้นตอน) — เปิดจากหัว Converter และ sidebar
 function openSourcePdfGuide() {
     const folders = SP_SAMO_FOLDERS.map(([label, id]) =>
-        `<a class="btn btn-outline-primary btn-sm me-1 mb-1" target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/${id}">${label} ↗</a>`
+        `<a class="btn btn-outline-primary btn-sm me-1 mb-1" target="_blank" rel="noopener" href="https://drive.google.com/drive/folders/${window.escHtml(id)}">${label} ↗</a>`
     ).join('');
     Swal.fire({
         title: 'คู่มือเพิ่มลิงก์ PDF ต้นฉบับ',

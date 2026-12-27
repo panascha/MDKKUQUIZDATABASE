@@ -351,40 +351,6 @@ function initAdminTable() {
         // ------------------------------------------
     }
 
-function initStructureTables() {
-        // ... (โค้ด initStructureTables เดิม) ...
-        if (!$.fn.DataTable.isDataTable('#structSubjectTable')) {
-            const subjTable = $('#structSubjectTable').DataTable({
-                data: globalData.structure,
-                columns: [
-                    { data: 'Year', defaultContent: '' },
-                    { data: 'SubjectID', defaultContent: '' },
-                    { data: 'SubjectName', defaultContent: '' },
-                    { data: 'AccordionGroup', defaultContent: '' },
-                    { data: null, defaultContent: '-' }
-                ]
-            });
-
-            $('#struct-subject-filter').on('change', function () {
-                subjTable.column(1).search(this.value).draw();
-            });
-        }
-
-        if (!$.fn.DataTable.isDataTable('#structCategoryTable')) {
-            $('#structCategoryTable').DataTable({
-                data: globalData.category,
-                columns: [
-                    { data: 'CategoryID', defaultContent: '' },
-                    { data: 'SubjectRef', defaultContent: '' },
-                    { data: 'AccordionGroup', defaultContent: '' },
-                    { data: 'CategoryName', defaultContent: '' },
-                    { data: null, defaultContent: '-' }
-                ]
-            });
-        }
-        // ... (จบโค้ด initStructureTables เดิม) ...
-    }
-
 // ── Logs UX: แท็บกรอง / ผู้ใช้ / ช่วงวันที่ / โหลดเพิ่ม / CSV ──
 // กรองจากข้อมูลแถว (rowData) ไม่ใช่ HTML — ActionGroup ไม่มีคอลัมน์แสดงแต่อยู่ใน rowData
 const LOG_SYSTEM_TYPES = new Set(['REPORT_AUTOFIX', 'VOTE_CONFIRM', 'GENERATE', 'INDEX', 'POSTGRES_MIRROR_FAIL']);

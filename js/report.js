@@ -500,7 +500,7 @@ function openReportModal(q) {
             $('#report-choices-list').append(`<p class="mb-1 border-bottom pb-1"><b>${letter}.</b> ${displayContent}</p>`);
 
             let dropText = choice.startsWith('http') ? `[รูปภาพ] ${choice.substring(0, 20)}...` : choice;
-            selectOptions += `<option value="${choice}" ${isCurrentAns ? 'selected' : ''}>
+            selectOptions += `<option value="${window.escHtml(choice)}" ${isCurrentAns ? 'selected' : ''}>
                 ${letter}. ${dropText} ${isCurrentAns ? '(เฉลยปัจจุบัน)' : ''}
             </option>`;
         });

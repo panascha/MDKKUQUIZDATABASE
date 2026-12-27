@@ -24,7 +24,7 @@ function renderCurrentCategory(question) {
             const categoryName = getCategoryNameById(categoryId);
             const $badge = $(`
                         <div class="category-badge approved">
-                            <i class="fas fa-check"></i> ${categoryName}
+                            <i class="fas fa-check"></i> ${window.escHtml(categoryName)}
                         </div>
                     `);
             $container.append($badge);
@@ -44,7 +44,7 @@ function addVoteRow() {
         subjects.forEach(s => {
             if (!uniqueSubjects[s.id]) {
                 uniqueSubjects[s.id] = s;
-                subjectOptions += `<option value="${s.id}">${s.id} - ${s.name}</option>`;
+                subjectOptions += `<option value="${window.escHtml(s.id)}">${s.id} - ${s.name}</option>`;
             }
         });
 
@@ -73,7 +73,7 @@ function addVoteRow() {
                 const groups = [...new Set(relatedCategory.map(t => t.AccordionGroup))];
 
                 groups.forEach(g => {
-                    if (g) $groupSelect.append(`<option value="${g}">${g}</option>`);
+                    if (g) $groupSelect.append(`<option value="${window.escHtml(g)}">${g}</option>`);
                 });
                 $groupSelect.prop('disabled', false);
             }
@@ -89,7 +89,7 @@ function addVoteRow() {
             if (groupName && subjId) {
                 const category = globalData.category.filter(t => t.SubjectRef === subjId && t.AccordionGroup === groupName);
                 category.forEach(t => {
-                    $categorySelect.append(`<option value="${t.CategoryID}">${t.CategoryName}</option>`);
+                    $categorySelect.append(`<option value="${window.escHtml(t.CategoryID)}">${t.CategoryName}</option>`);
                 });
                 $categorySelect.prop('disabled', false);
             }
@@ -157,7 +157,7 @@ function fetchPendingVotes(questionId) {
                     const categoryName = getCategoryNameById(item.categoryId);
                     const $badge = $(`
                         <div class="category-badge suggested" title="คลิกเพื่อโหวต">
-                            ${categoryName}
+                            ${window.escHtml(categoryName)}
                             <span class="vote-count-badge">${item.count} <i class="fas fa-user"></i></span>
                         </div>
                     `);
@@ -165,7 +165,7 @@ function fetchPendingVotes(questionId) {
                     $badge.on('click', function () {
                         Swal.fire({
                             title: 'คุณเห็นด้วยกับหัวข้อนี้หรือไม่?',
-                            html: `หัวข้อ: <b>"${categoryName}"</b>`,
+                            html: `หัวข้อ: <b>"${window.escHtml(categoryName)}"</b>`,
                             icon: 'question',
                             showDenyButton: true,
                             showCancelButton: true,

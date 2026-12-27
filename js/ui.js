@@ -310,16 +310,6 @@ function updateAuthUI(isLoggedIn) {
         }
     }
 
-async function toggleLogin() {
-        // ... (โค้ด toggleLogin เดิม) ...
-        if (!isAdmin) {
-            openLoginModal();
-        } else {
-            logoutAdmin();
-        }
-        // ... (จบโค้ด toggleLogin เดิม) ...
-    }
-
 function confirmAdmin() {
         // ... (โค้ด confirmAdmin เดิม) ...
         if (!isAdmin || (!currentUser.username && !currentUser.email)) {
