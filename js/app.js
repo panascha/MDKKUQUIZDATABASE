@@ -577,7 +577,12 @@ async function fetchData(forceRefresh = false, isAutoPoll = false) {
         // เงื่อนไข hasAdminAuth() ไม่ใช่เรื่อง security แต่เป็นเรื่อง egress: ถ้าปล่อยให้ผู้ที่ยังไม่ล็อกอินมาทางนี้
         // แล้วตกไป getAllData 26MB + Supabase 27.7MB ในโหลดเดียว แย่กว่าเส้นทางเดิมสองเท่า
         const loaded = (USE_SUPABASE_QUESTIONS && hasAdminAuth())
-            ? await loadFullFromSupabase(isAutoPoll)
+            ? await loadFullFromSupabase(isAutoPoll).catch(e => {
+                // มีข้อสอบเดิมในเครื่อง: ใช้ต่อได้ (ดู catch ด้านล่าง); poll ห้ามลากทั้งก้อน
+                if (isAutoPoll || globalData.questions.length) throw e;
+                console.warn('[fetchData] Supabase:', e);
+                return loadFullDuringOutage();
+            })
             : await loadFullFromGAS(forceRefresh, localData, localVer, isAutoPoll);
 
         // null = NOT_MODIFIED, error, หรืออ่านได้ไม่ครบ — คง globalData/cache เดิมไว้ ห้ามเขียนทับ
@@ -591,7 +596,9 @@ async function fetchData(forceRefresh = false, isAutoPoll = false) {
             toast: true, position: 'top-end', showConfirmButton: false, timerProgressBar: true
         });
 
-        if (!isAutoPoll) {
+        // โหลดสำรองนานเป็นนาที: ระหว่างนั้นแอดมินอาจเปิดกล่องอื่นอยู่ toast ต้องไม่ปิดกล่องนั้น
+        const showToast = !isAutoPoll && !(Swal.isVisible() && !Swal.getPopup().classList.contains('swal2-toast'));
+        if (showToast) {
             updateToast.fire({ icon: 'info', title: 'พบเวอร์ชันใหม่ กำลังซิงค์ข้อมูล...' });
         }
 
@@ -603,9 +610,10 @@ async function fetchData(forceRefresh = false, isAutoPoll = false) {
         // seed จุดอ้างอิงเวลาสำหรับ getAdminSync delta (serverTime จาก cache อาจเก่าได้สูงสุด 30 นาที — ปลอดภัย: over-fetch ทิศทางเดียว)
         await setCacheDB('global_admin_sync_ts', loaded.syncTs);
         // cursor ของ questions แยกจาก GAS โดยเจตนา — คนละแหล่ง คนละนาฬิกา
-        // ค่านี้มาจาก data_version() ของ DB เท่านั้น ห้าม fallback เป็น Date.now() ของเครื่อง client
+        // ค่านี้มาจาก data_version() ของ DB (หรือ serverTime ของ GAS ตอนโหลดสำรองช่วงล่ม) ห้าม fallback เป็น Date.now() ของเครื่อง client
         if (loaded.questionsCursor) await setCacheDB('global_questions_ts', loaded.questionsCursor);
-        await questionsLoaded();
+        if (loaded.supabaseDown) await setQuestionsStale(true);
+        else await questionsLoaded();
         reconcile = !!loaded.reconcileWithGAS;
 
             // 3. ตรวจสอบว่าแอดมินกำลังยุ่งอยู่หรือไม่ (เปิด Modal ใดๆ อยู่)
@@ -618,7 +626,7 @@ async function fetchData(forceRefresh = false, isAutoPoll = false) {
                 globalData = newData;
                 console.log("New version cached silently. UI update deferred.");
 
-                if (!isAutoPoll) {
+                if (showToast) {
                     updateToast.fire({
                         icon: 'success',
                         title: 'โหลดเวอร์ชันใหม่เสร็จแล้ว',
@@ -630,7 +638,7 @@ async function fetchData(forceRefresh = false, isAutoPoll = false) {
                 // ไม่ได้ยุ่งอยู่ -> อัปเดต UI ทันที
                 globalData = newData;
                 finalizeDataLoading();
-                if (!isAutoPoll) {
+                if (showToast) {
                     updateToast.fire({ icon: 'success', title: 'อัปเดตข้อมูลสำเร็จ!', timer: 2000 });
                 }
             }
@@ -710,8 +718,38 @@ async function loadFullFromGAS(forceRefresh, localData, localVer, isAutoPoll) {
         return null;
     }
 
-    const data = resJson;
+    return fullLoadFromReply(resJson);
+}
 
+// Supabase ล่มและเครื่องนี้ไม่มีข้อสอบเลย: ขอทั้งก้อนจาก GAS (วัด 2026-12-27: 62MB, 45 วิ)
+// ล็อก isFetching ปล่อยตัวเองใน 15 วิ ⇒ กดรีเฟรชระหว่างรอต้องได้คำขอเดิม ไม่ใช่ยิงก้อนใหม่ซ้อน
+let outageLoad = null;
+function loadFullDuringOutage() {
+    if (!outageLoad) outageLoad = requestFullDuringOutage().finally(() => { outageLoad = null; });
+    return outageLoad;
+}
+
+async function requestFullDuringOutage() {
+    if (!Swal.isVisible()) bgToast.fire({ icon: 'info', title: 'ฐานข้อมูลข้อสอบมีปัญหา กำลังโหลดจากระบบสำรอง อาจใช้เวลา 1-2 นาที', timer: undefined });
+    // backend ที่ใช้อยู่รับทาง GET เท่านั้น รุ่นถัดไปตอบ GET ว่า forbidden แล้วรับทาง POST ที่มี session แทน
+    let resJson = await fetchGAS(() => `${APPSCRIPT_URL}?action=getAllData&_=${Date.now()}`);
+    if (resJson.result === 'error' && resJson.message === 'forbidden') resJson = await sendWithRetry({ action: 'getAllData' });
+    if (!Array.isArray(resJson.questions) || !resJson.questions.length) throw new Error('getAllData: ' + (resJson.message || 'ไม่มีข้อสอบ'));
+
+    const full = fullLoadFromReply(resJson);
+    return {
+        ...full,
+        serverVersion: 'sb-pending',    // ให้ getAdminSync รอบถัดไปส่ง slice ล่าสุดมาเสมอ
+        // เวลาของ GAS ใช้เป็น cursor ได้: การแก้ที่ค้างช่วงล่มถูกส่งเข้า Supabase ทีหลัง updated_at จึงใหม่กว่านี้
+        // serverTime ถูกจดหลังอ่านข้อสอบเสร็จ (backend ตัดที่ 90 วิ) จึงถอย 5 นาที กันการแก้ที่เกิดระหว่างอ่าน
+        questionsCursor: resJson.serverTime ? sbCursorFrom({ serverTime: new Date(resJson.serverTime - 5 * 60 * 1000).toISOString() }) : null,
+        supabaseDown: true,
+        reconcileWithGAS: true
+    };
+}
+
+// คำตอบของ getAllData → รูปแบบเดียวกับที่ loadFullFromSupabase คืน
+function fullLoadFromReply(data) {
     // ประมวลผลข้อมูล (Logic เดิม)
     const processedQuestions = (data.questions || []).map(q => {
         if (typeof q.category === 'string' && q.category.startsWith('[')) {
