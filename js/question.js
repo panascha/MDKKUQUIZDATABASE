@@ -629,7 +629,7 @@ function renderChoicesUI(choicesStr, correctAnsStr, suggestedAnsStr = null) {
             <div class="alert alert-success small py-2 mb-2" style="border: 2px dashed #1cc88a; background-color: #eafff5;">
                 <i class="fas fa-info-circle"></i> <b>คำตอบที่เสนอมาใหม่:</b><br>
                 <div style="padding: 5px; background: white; margin-top: 5px; border-radius: 4px;">
-                    ${suggestedAnsStr.startsWith('<svg') ? suggestedAnsStr : suggestedAnsStr}
+                    ${window.cleanHtml(suggestedAnsStr)}
                 </div>
                 <small class="text-muted">(ไม่พบตัวเลือกที่ตรงกันเป๊ะในรายการด้านล่าง แอดมินอาจต้องกดเพิ่ม Choice ใหม่เอง)</small>
             </div>

@@ -754,6 +754,8 @@ function renderPreview() {
     let seenKeys = new Set();
     let counts = { ALL: 0, NEW: 0, UPDATED: 0, DUPLICATE: 0, EXISTING: 0 };
     const searchIndex = [];
+    // แถวมาได้จาก AI, checkpoint, การวาง และช่องที่แก้ด้วยมือ (.text() ถอด &lt; กลับเป็น <) — กรองตอนแสดงด้วยเสมอ
+    const show = v => window.cleanHtml(String(v ?? ''));
 
     const cardsHtml = data.map((row, i) => {
         const status = evaluateRowStatusInBatch(row, i, currentSheet, seenKeys);
@@ -780,8 +782,8 @@ function renderPreview() {
               <span class="badge bg-${color} flex-shrink-0">${textMap[status]}</span>
               <span class="badge bg-secondary flex-shrink-0">#${i + 1}</span>
               <div>
-                <div class="fw-semibold small">${row[1]} — ${row[2]}</div>
-                <div class="text-muted" style="font-size:0.78rem">${row[0]} · ${row[3]}</div>
+                <div class="fw-semibold small">${show(row[1])} — ${show(row[2])}</div>
+                <div class="text-muted" style="font-size:0.78rem">${show(row[0])} · ${show(row[3])}</div>
               </div>
             </div>`;
         } else if (currentSheet === 'category') {
@@ -790,8 +792,8 @@ function renderPreview() {
               <span class="badge bg-${color} flex-shrink-0">${textMap[status]}</span>
               <span class="badge bg-secondary flex-shrink-0">#${i + 1}</span>
               <div>
-                <div class="fw-semibold small">${row[3] || row[0]}</div>
-                <div class="text-muted" style="font-size:0.78rem">${row[0]} · ${row[1]} · ${row[2]}</div>
+                <div class="fw-semibold small">${show(row[3] || row[0])}</div>
+                <div class="text-muted" style="font-size:0.78rem">${show(row[0])} · ${show(row[1])} · ${show(row[2])}</div>
               </div>
             </div>`;
         } else {
@@ -820,10 +822,10 @@ function renderPreview() {
                 }
                 const cls = isFallback ? 'bg-danger' : 'bg-info text-dark';
                 const title = isFallback ? ' title="หัวข้อที่ AI เลือกไม่มีอยู่จริงในวิชานี้ — ระบบจัดเข้ากลุ่มนี้แทน ต้องตรวจสอบ"' : '';
-                return `<span class="badge ${cls} me-1" style="font-size:0.68rem"${title}>${c}</span>`;
+                return `<span class="badge ${cls} me-1" style="font-size:0.68rem"${title}>${_convEsc(c)}</span>`;
             }).join('');
             const choices = String(row[3] || '').split('///').map((c, ci) =>
-                `<div class="text-muted" style="font-size:0.78rem">${String.fromCharCode(65 + ci)}. ${c}</div>`
+                `<div class="text-muted" style="font-size:0.78rem">${String.fromCharCode(65 + ci)}. ${show(c)}</div>`
             ).join('');
 
             // คำอธิบาย (row[5]) — ตัดข้อความดิบที่ ~200 ตัวอักษรก่อน แล้วค่อย render Markdown
@@ -886,9 +888,9 @@ function renderPreview() {
                 <button class="btn btn-sm ${requireImg ? 'btn-warning' : 'btn-outline-secondary'} d-block w-100 mt-1 px-2" onclick="toggleRequireImgFlag(${i})" title="สลับสถานะต้องมีรูปภาพแบบด่วน"><i class="fas fa-image"></i></button>
               </div>
               <div class="flex-grow-1 min-w-0">
-                <p class="mb-1" style="font-size:0.82rem">${String(row[1] || '').substring(0, 300)}</p>
+                <p class="mb-1" style="font-size:0.82rem">${show(String(row[1] || '').substring(0, 300))}</p>
                 <div class="mb-1">${choices}</div>
-                <div class="mb-1 small text-success fw-semibold">✓ ${row[4] || ''}</div>
+                <div class="mb-1 small text-success fw-semibold">✓ ${show(row[4] || '')}</div>
                 ${explainHtml}
                 <div>${catBadges}</div>
                 ${imgArea}

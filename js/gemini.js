@@ -438,7 +438,7 @@ async function convertImageBatches(batches, additionalPrompt, statusEl, allowedC
             });
             const parsed = parseGeminiResponse(raw, dbConverterWarn);
             if (parsed.meta && parsed.meta.source === 'partial') { truncated = true; truncatedBatches.push(batch); }
-            const qs = window.cleanDeep ? window.cleanDeep(parsed.questions) : parsed.questions; // ผล AI มาจาก PDF ของคนอื่น; REAL โหลดไฟล์นี้ด้วยจึงเช็กก่อน
+            const qs = parsed.questions;
             questions.push(...qs);
             if (expect > 0 && qs.length < expect) shortBatches.push({ start: batch.start, end: batch.end, got: qs.length, expect });
             statusEl.textContent = `ชุดที่ ${b + 1}/${batches.length} เสร็จ — ได้ ${qs.length} ข้อ (รวม ${questions.length})`;

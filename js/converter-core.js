@@ -162,6 +162,11 @@ function buildConverterPrompt(additionalPrompt, pageNote, allowedCats, forcedCat
 }
 
 // Port of Python extract_valid_questions_from_broken_json
+// ผล AI อ่านมาจาก PDF ของคนอื่น และ response นี้ไม่ผ่าน cleanDeep ใน api.js — กรองตรงทางออกเดียวของทุกเส้นทางแปลง (REAL โหลดไฟล์นี้ด้วย)
+function cleanConverterQuestions(questions) {
+    return typeof window !== 'undefined' && window.cleanDeep ? window.cleanDeep(questions) : questions;
+}
+
 // Brace-depth scanner — extracts valid {problem/choices} objects from truncated JSON
 // ต้องเริ่มสแกน "ข้างใน" array questions: รูปแบบที่ prompt บังคับคือ {"meta":…,"questions":[…]}
 // ถ้าเริ่มที่ index 0 depth จะไม่มีวันกลับมา 0 (object นอกสุดถูกตัดหาย) → กู้ได้ 0 ข้อเสมอ
@@ -205,7 +210,7 @@ function recoverQuestionsFromJSON(raw) {
             }
         }
     }
-    return questions;
+    return cleanConverterQuestions(questions);
 }
 
 // Parse Gemini response with 4-tier fallback
@@ -283,6 +288,8 @@ function parseGeminiResponse(rawText, onWarn) {
     if (!result) {
         throw new Error('Gemini ส่ง JSON ไม่ถูกต้อง: ' + rawText.substring(0, 300));
     }
+
+    cleanConverterQuestions(result.questions);
 
     // Validate category[0] format (non-blocking warning)
     validateCategoryFormat(result.questions, onWarn);

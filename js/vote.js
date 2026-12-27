@@ -44,7 +44,7 @@ function addVoteRow() {
         subjects.forEach(s => {
             if (!uniqueSubjects[s.id]) {
                 uniqueSubjects[s.id] = s;
-                subjectOptions += `<option value="${window.escHtml(s.id)}">${s.id} - ${s.name}</option>`;
+                subjectOptions += `<option value="${window.escHtml(s.id)}">${window.escHtml(s.id)} - ${window.escHtml(s.name)}</option>`;
             }
         });
 
@@ -73,7 +73,7 @@ function addVoteRow() {
                 const groups = [...new Set(relatedCategory.map(t => t.AccordionGroup))];
 
                 groups.forEach(g => {
-                    if (g) $groupSelect.append(`<option value="${window.escHtml(g)}">${g}</option>`);
+                    if (g) $groupSelect.append(`<option value="${window.escHtml(g)}">${window.escHtml(g)}</option>`);
                 });
                 $groupSelect.prop('disabled', false);
             }
@@ -89,7 +89,7 @@ function addVoteRow() {
             if (groupName && subjId) {
                 const category = globalData.category.filter(t => t.SubjectRef === subjId && t.AccordionGroup === groupName);
                 category.forEach(t => {
-                    $categorySelect.append(`<option value="${window.escHtml(t.CategoryID)}">${t.CategoryName}</option>`);
+                    $categorySelect.append(`<option value="${window.escHtml(t.CategoryID)}">${window.escHtml(t.CategoryName)}</option>`);
                 });
                 $categorySelect.prop('disabled', false);
             }
@@ -124,6 +124,9 @@ async function submitVoteData(categoryArray, shouldRefreshUI = false, delta = 1)
                 body: JSON.stringify(payload)
             });
 
+            const res = await response.json();
+            if (!res || res.result !== 'success') throw new Error((res && res.message) || 'เซิร์ฟเวอร์ไม่รับโหวต');
+
             Swal.fire('Success', successMsg, 'success');
             $('#vote-category-modal').css('display', 'none');
             $('#btn-submit-vote').prop('disabled', false).text('ยืนยัน');
@@ -132,7 +135,7 @@ async function submitVoteData(categoryArray, shouldRefreshUI = false, delta = 1)
                 fetchPendingVotes(current_question.questionId);
             }
         } catch (err) {
-            Swal.fire('Error', 'เกิดข้อผิดพลาด: ' + err, 'error');
+            Swal.fire({ icon: 'error', title: 'บันทึกโหวตไม่สำเร็จ', text: (err && err.message) || String(err) });
             $('#btn-submit-vote').prop('disabled', false).text('ยืนยัน');
         }
     }
@@ -158,7 +161,7 @@ function fetchPendingVotes(questionId) {
                     const $badge = $(`
                         <div class="category-badge suggested" title="คลิกเพื่อโหวต">
                             ${window.escHtml(categoryName)}
-                            <span class="vote-count-badge">${item.count} <i class="fas fa-user"></i></span>
+                            <span class="vote-count-badge">${Number(item.count) || 0} <i class="fas fa-user"></i></span>
                         </div>
                     `);
 

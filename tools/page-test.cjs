@@ -1,0 +1,51 @@
+// ทดสอบโค้ดหน้าเว็บจริงใน jsdom + jQuery (เครือข่าย/Swal จำลอง)
+//   npm install --no-save --prefix /tmp/t jsdom@26.1.0 jquery@3.7.1 && NODE_PATH=/tmp/t/node_modules node tools/page-test.cjs
+const { JSDOM } = require('jsdom'), fs = require('fs'), path = require('path'), assert = require('assert');
+const js = f => fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8').replace(/\r\n/g, '\n');
+const w = new JSDOM('<body><div id="vote-rows-container"></div><div id="suggested-category-container"></div><div id="dynamic-choices-container"></div><div id="cardsBody"></div><div id="previewText"></div><div id="vote-category-modal" style="display:block"></div></body>', { runScripts: 'outside-only', url: 'https://x.test/' }).window;
+w.eval(fs.readFileSync(require.resolve('jquery/dist/jquery.min.js'), 'utf8'));
+w.eval(js('purify.min.js')); w.eval(js('safe-html.js'));
+const swal = []; w.Swal = { fire: (...a) => { swal.push(a); return Promise.resolve({}); }, showLoading() {} };
+const fn = (f, n) => { const s = js(f), m = new RegExp('^(?:async )?function ' + n + '\\(', 'm').exec(s); assert(m, f + ' ' + n); const e = /\n(?: {4})?}\n/.exec(s.slice(m.index)); return s.slice(m.index, m.index + e.index + e[0].length); };
+const live = el => [...el.querySelectorAll('*')].some(x => [...x.attributes].some(a => /^on/i.test(a.name) && /alert\(1\)/.test(a.value)));
+const evil = '<img src=x onerror=alert(1)>', $ = id => w.document.getElementById(id), tick = () => new Promise(r => setTimeout(r, 20));
+
+(async () => {
+    w.eval('var APPSCRIPT_URL="https://gas.test", globalData={category:[{SubjectRef:"S",AccordionGroup:' + JSON.stringify(evil) + ',CategoryID:"c1",CategoryName:' + JSON.stringify(evil) + '}],structure:[{SubjectID:"S",SubjectName:' + JSON.stringify(evil) + '}],questions:[]}, current_question={questionId:"q1",problem:"p",category:[]};');
+    w.eval(js('vote.js'));
+
+    // โหวตที่เซิร์ฟเวอร์ปฏิเสธ / ตอบไม่ใช่ JSON ต้องขึ้น error และไม่ปิดกล่อง
+    w.fetchGAS = async () => ({ votes: [{ categoryId: 'c1', count: evil }] });
+    for (const [body, ok] of [['{"result":"error","message":"' + 'ไม่พบหัวข้อ' + '"}', false], ['<html>', false], ['{"result":"success"}', true]]) {
+        swal.length = 0; $('vote-category-modal').style.display = 'block';
+        w.fetch = async () => ({ ok: true, json: async () => JSON.parse(body), text: async () => body });
+        await w.eval('submitVoteData(["c1"])'); await tick();
+        assert.strictEqual(swal.length, 1); assert.strictEqual(swal[0][0] === 'Success', ok, body);
+        assert.strictEqual($('vote-category-modal').style.display, ok ? 'none' : 'block');
+    }
+    // จำนวนโหวตและชื่อหมวดเป็นข้อความ
+    assert($('suggested-category-container').querySelector('.vote-count-badge')); assert(!live($('suggested-category-container')));
+    w.eval('addVoteRow()'); const row = w.$('#vote-rows-container');
+    row.find('.subject-select').val('S').trigger('change'); row.find('.group-select').val(evil).trigger('change');
+    assert.strictEqual(row.find('.category-select option').last().text(), evil); assert(!live(row[0]));
+
+    // คำตอบที่คนรายงานเสนอมา
+    w.eval('var choiceImagesData={}; function isMediaMatch(){return false} function addChoiceRow(){}\n' + fn('question.js', 'renderChoicesUI'));
+    w.renderChoicesUI('a///b', 'a', evil); assert($('dynamic-choices-container').querySelector('.alert')); assert(!live($('dynamic-choices-container')));
+
+    // ผล AI ทุกเส้นทางถูกกรอง (JSON ครบ, JSON ถูกตัด)
+    w.eval(js('converter-core.js'));
+    const q = { problem: evil, choices: evil + '///b', answer: evil, category: ['S_51MCQ1'] };
+    for (const raw of [JSON.stringify({ questions: [q] }), JSON.stringify([q]), '{"questions":[' + JSON.stringify(q) + ',{"pro']) {
+        assert(!/onerror/.test(JSON.stringify(w.parseGeminiResponse(raw).questions)), raw);
+        assert.strictEqual(w.parseGeminiResponse(raw).questions[0].choices, w.parseGeminiResponse(raw).questions[0].answer + '///b');
+    }
+    // การ์ดพรีวิวกรองเองด้วย (แถวจาก checkpoint / แก้ช่องด้วยมือ)
+    w.renderAllMath = () => {};
+    w.eval('var converterStorage={current:"ques",struct:[],category:[],ques:[]},_filterRequireImg=false,_convCardSearch=[],convDuplicateFlags=new Map(),imgAssignments=new Map(),convCatSuggestions=new Map(),convSkippedRows=new Set(); function evaluateRowStatusInBatch(){return "NEW"} function applyConverterFilters(){}\n' + fn('converter-edit.js', '_convEsc') + fn('converter.js', 'renderPreview'));
+    for (const [sheet, r] of [['ques', ['id', evil, '', evil + '///b', evil, evil, JSON.stringify([evil])]], ['struct', [evil, evil, evil, evil]], ['category', [evil, evil, evil, evil]]]) {
+        w.eval('converterStorage').current = sheet; w.eval('converterStorage')[sheet] = [r];
+        w.renderPreview(); assert.strictEqual(w.document.querySelectorAll('.conv-card').length, 1, sheet); assert(!live($('cardsBody')), sheet);
+    }
+    console.log('page-test: ok');
+})().catch(e => { console.error(e); process.exit(1); });

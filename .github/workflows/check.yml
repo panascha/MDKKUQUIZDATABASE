@@ -16,7 +16,8 @@ jobs:
       - run: node tools/check.cjs
       - run: node tools/clinic-ids-harness.cjs
       - run: node tools/converter-core-harness.cjs
-      - name: HTML sanitiser
+      - name: HTML sanitiser + page code
         run: |
-          npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/t" jsdom@26.1.0
+          npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/t" jsdom@26.1.0 jquery@3.7.1
           NODE_PATH="$RUNNER_TEMP/t/node_modules" node tools/safe-html-test.cjs
+          NODE_PATH="$RUNNER_TEMP/t/node_modules" node tools/page-test.cjs
