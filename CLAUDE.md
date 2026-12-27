@@ -22,17 +22,18 @@ The GAS backend URL is hardcoded in `js/config.js` as `window.APPSCRIPT_URL`. Ch
 
 ## Architecture
 
-Single `index.html` with sidebar navigation. CSS is split into modular files under `css/`, loaded in this order: `variables.css` → `layout.css` → `main.css` → `components.css` → `tables.css` → `modals.css` → `modal-report.css` → `modal-vote.css` → `structure.css` → `converter.css` → `responsive.css`.
+Single `index.html` with sidebar navigation. CSS is split into modular files under `css/`, loaded in this order: `variables.css` → `layout.css` → `components.css` → `tables.css` → `modals.css` → `modal-report.css` → `modal-vote.css` → `structure.css` → `converter.css` → `responsive.css`.
 
 **JS modules use regular `const`/`let`/`function` declarations — they are NOT on `window.*`** (unlike MDKKUQUIZREAL). Cross-file sharing relies on script load order in `index.html`; functions are not globally accessible by name from the browser console.
 
 | File | Role & Key Functions |
 |------|----------------------|
+| `js/purify.min.js`, `js/safe-html.js` | HTML filter, loaded first. DOMPurify 3.5.2 (vendored, do not edit) + `cleanHtml`, `cleanDeep`, `escHtml`, `escJs`, `safeUrl`, `parseExplain`, `renderMarkdownSafe`. **`safe-html.js`, `purify.min.js`, `tools/check.cjs` and `tools/safe-html-test.cjs` are byte-identical in REAL and DATABASE: change both.** |
 | `js/config.js` | `window.APPSCRIPT_URL`, `window.globalData`, admin session vars, `window.sessionToken` + `window.GOOGLE_CLIENT_ID` + `window.SHARED_TOKEN_KEY` (Google SSO) |
 | `js/auth-google.js` | Google SSO shared with MDKKUQUIZREAL — `resumeSharedGoogleSession()` (auto-login from shared `localStorage['mdkku_session_token']`, same origin on GitHub Pages), `handleGoogleCredentialDb()` (checkGoogleAuth → role-aware welcome), `applyGoogleSessionDb()`; GIS button rendered into login modal on `shown.bs.modal` |
 | `js/db.js` | IndexedDB admin cache (same pattern as REAL) |
 | `js/api.js` | `sendWithRetry()` — data fetching from GAS (questions, structure, votes, reports, logs); missing `redirect:'follow'` at line ~8 — harmless in-browser since `fetch` follows redirects by default, add only for consistency |
-| `js/app.js` | `initApp()`, `finalizeDataLoading()` (called twice by design — once for stale-cache display, once after fresh fetch — not a bug), admin login (username+password), idle timer, paste handler for image upload |
+| `js/app.js` | `initApp()`, `finalizeDataLoading()` (called twice by design — once for stale-cache display, once after fresh fetch — not a bug), idle timer, paste handler for image upload |
 | `js/ui.js` | Section switching, auth UI update |
 | `js/tables.js` | DataTables rendering for questions, reports, votes, logs; bulk bar actions `bulkAddCategoryToSelected`, `bulkSetCategoryOfSelected` (replace categories), `bulkDeleteSelected` (DEVELOPER-only, moves to `Questions_Trash`, restore manual in sheet) |
 | `js/bulk-select.js` | Row multi-select (`dbBulk`) + `sendBulkChunks()` chunked POST helper (merges `finalCategories` from `bulkSetQuestionCategories` responses) |
@@ -49,7 +50,7 @@ Single `index.html` with sidebar navigation. CSS is split into modular files und
 | `js/announcements.js` | Dynamic banner CRUD UI — add/edit/delete rows against the `Announcements` sheet via `addAnnouncement`/`editAnnouncement`/`deleteAnnouncement` GAS actions; consumed by REAL's `window.renderAnnouncementsUI()` |
 | `js/admin-tools.js` | Admin Tools panel — `renderAiGeneratePanel()`, `aiGenSubjectCounts()` — triggers `run*BatchManual` maintenance actions against the backend |
 | `js/categorizer.js` | AI-assisted bulk re-categorization — `renderCatAiPanel()`, `scanCatAiTargets()`, `renderCatAiReview()` — batches questions to Gemini (`CAT_AI_GEMINI_CHUNK`=30) and applies category updates in chunks (`CAT_AI_APPLY_CHUNK`=40, backend cap 100) |
-| `js/pending-exams.js` | Student-submitted exam review (sidebar "ข้อสอบรออนุมัติ", `#sec-pending-exams`) — `loadPendingExams()`, `pePreview/peApprove/peReject` → GAS `listPendingExams`/`approvePendingExam`/`rejectPendingExam` (Admin + DEVELOPER, needs `window.sessionToken`; password login unsupported) |
+| `js/pending-exams.js` | Student-submitted exam review (sidebar "ข้อสอบรออนุมัติ", `#sec-pending-exams`) — `loadPendingExams()`, `pePreview/peApprove/peReject` → GAS `listPendingExams`/`approvePendingExam`/`rejectPendingExam` (Admin + DEVELOPER) |
 | `js/feedback-admin.js` | Admin view for in-app feature/bug reports submitted via REAL's `js/app-feedback.js` — `renderFeedbackRows()` |
 
 **External CDN dependencies**: jQuery, Bootstrap 5.3, Font Awesome 6.4, DataTables 1.13, pdf.js 3.11 (loaded in `<head>` for extractor).
@@ -69,12 +70,20 @@ Image URLs from Google Drive are transformed via `window.transformUrl()` to use 
 
 - **Functions here are NOT on `window.*`** — the opposite convention from REAL. Don't assume cross-file access works the same way; check script load order in `index.html` when wiring new modules.
 - **`///` is the data delimiter** for multi-value fields — never use commas or pipes inside question data.
-- **Session token / Google SSO**: `sendWithRetry` auto-attaches `window.sessionToken` to every POST payload when set (backend checks `sessionToken` BEFORE `username+adminPass`). Token lives in the **shared** `localStorage['mdkku_session_token']` — same key and same origin as MDKKUQUIZREAL, so login/logout on one app affects the other. Password login (`performLogin`) clears the runtime `sessionToken` so a stale token can't shadow valid `adminPass`. Google login with a non-whitelist KKU account yields `role:'Student'` (no `username`, no admin UI — `updateAuthUI`/`checkAuthBeforeAction` have Student branches).
+- **Session token / Google SSO**: `sendWithRetry` auto-attaches `window.sessionToken` to every POST payload when set (the only login; username+password was removed). Token lives in the **shared** `localStorage['mdkku_session_token']` — same key and same origin as MDKKUQUIZREAL, so login/logout on one app affects the other. Google login with a non-whitelist KKU account yields `role:'Student'` (no `username`, no admin UI — `updateAuthUI`/`checkAuthBeforeAction` have Student branches).
+- **HTML safety**: everything read from GAS, Supabase or the IndexedDB cache goes through `cleanDeep` (in `api.js`/`db.js`), so stored HTML/SVG can be rendered. A new data source must call it too. `cleanDeep` does not protect attributes: values in `title="..."`, `data-x="..."` need `escHtml()`, values inside an inline handler string (`onclick="f('...')"`) need `escJs()`, URLs need `safeUrl()`/`transformUrl()`.
+- **CDN tags** carry a full version, `integrity` and `crossorigin`. When upgrading, recompute the hash (`openssl dgst -sha384 -binary FILE | openssl base64 -A`); a wrong hash blocks the file.
+- **CSP** is a `<meta>` tag in `index.html`. A new `fetch`/script/iframe host must be added there or the browser blocks it. `'unsafe-eval'` is there for `converter.js` (`new Function` on a file the user picks), `'unsafe-inline'` for inline `onclick`.
 - Converter pipeline state (batch assignments, image dedup hashes, upload queue status) lives across `splitter.js`/`extractor.js`/`queue.js`/`converter.js` — changes to one often require checking the others for consistency.
+
+## Checks
+
+`node tools/check.cjs` (syntax, missing files, SRI) needs nothing installed. `tools/clinic-ids-harness.cjs` and `tools/converter-core-harness.cjs` test the converter helpers. `tools/safe-html-test.cjs` needs jsdom, see its header. GitHub Actions (`.github/workflows/check.yml`) runs all of them on every push; it does not block the Pages deploy.
+
+`getAllData` is POST-only and needs a session (`loadFullFromGAS`); `admins` / `logs` come from the DEVELOPER-only actions `getAdminList`, `getLogsPage` via `fetchDeveloperSlice`.
 
 ## Known Open Issues (this repo)
 
-- 🟠 Backend's `getAllData` (called by this dashboard) is served unauthenticated by GAS — verify session-gating expectations before relying on it for anything sensitive. Since Phase 0 Step B (2026-10-04, GAS @343) it no longer carries `admins` / `logs`; those come from the DEVELOPER-only POST actions (`getAdminList`, `getLogsPage`) via `fetchDeveloperSlice`.
 - 🟡 `js/api.js` missing `redirect:'follow'` — cosmetic only, `fetch` follows redirects by default.
 
 Full cross-repo issue list: parent `Idea/active/code-review-2026-06-14.md` or `/issuelist`. Converter-specific planning docs: parent `Idea/DATABASE/combined-converter-plan.md`.
