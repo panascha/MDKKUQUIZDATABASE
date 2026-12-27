@@ -526,9 +526,20 @@ async function hydrateCacheAndRender() {
 
 // โหลดข้อสอบจาก Supabase ไม่ได้ ⇒ ใช้ข้อสอบเดิมในเครื่องต่อ แต่ต้องบอกแอดมินว่าอาจเก่า (บันทึกทับทั้งแถว)
 // เก็บลง cache เพราะ syncData ต้องรู้ว่ายังค้าง question delta แม้เวอร์ชันของ GAS ตรงแล้ว
+// ค่าใน cache: true = โหลดไม่ได้, ตัวเลข = กลับมาแล้วแต่ให้ไล่ delta ต่อจนถึงเวลานั้น, false = ปกติ
 async function setQuestionsStale(stale) {
-    document.body.classList.toggle('questions-stale', stale);
+    document.body.classList.toggle('questions-stale', !!stale);
     await setCacheDB('global_questions_stale', stale);
+}
+
+// backend ส่งการแก้ที่ค้างช่วงล่มตามมาทุก 10 นาที (runSupabaseMirrorSweep) โดยเวอร์ชันของ GAS ไม่ขยับ
+// ถ้าเลิกถือว่าเก่าทันทีที่โหลดได้ครั้งแรก NOT_MODIFIED จะข้ามการแก้เหล่านั้นไปเงียบๆ
+const QUESTIONS_CATCH_UP_MS = 20 * 60 * 1000;
+async function questionsLoaded() {
+    const stale = await getCacheDB('global_questions_stale');
+    if (!stale) return;
+    const until = stale === true ? Date.now() + QUESTIONS_CATCH_UP_MS : stale;
+    await setQuestionsStale(Date.now() < until && until);
 }
 
 async function fetchData(forceRefresh = false, isAutoPoll = false) {
@@ -594,7 +605,7 @@ async function fetchData(forceRefresh = false, isAutoPoll = false) {
         // cursor ของ questions แยกจาก GAS โดยเจตนา — คนละแหล่ง คนละนาฬิกา
         // ค่านี้มาจาก data_version() ของ DB เท่านั้น ห้าม fallback เป็น Date.now() ของเครื่อง client
         if (loaded.questionsCursor) await setCacheDB('global_questions_ts', loaded.questionsCursor);
-        await setQuestionsStale(false);
+        await questionsLoaded();
         reconcile = !!loaded.reconcileWithGAS;
 
             // 3. ตรวจสอบว่าแอดมินกำลังยุ่งอยู่หรือไม่ (เปิด Modal ใดๆ อยู่)
@@ -965,6 +976,13 @@ async function syncData(allowFullReload = true) {
         }
         const { merged, changedCount, nextQuestionsCursor } = delta || { merged: globalData.questions, changedCount: 0, nextQuestionsCursor: null };
 
+        // รอบไล่ตามที่ไม่มีอะไรใหม่: cursor เท่าเดิม (แถวล่าสุดถูกส่งซ้ำเสมอเพราะถอย SAFETY_MS จึงเช็กจำนวนแถวไม่ได้)
+        // ไม่วาดตารางซ้ำ ไม่งั้นเด้งกลับหน้า 1 ทุกนาที
+        if (notModified && nextQuestionsCursor === questionsCursor) {
+            await questionsLoaded();
+            return;
+        }
+
         // 2. replace small slices ทั้งก้อน
         const newData = notModified ? { ...globalData, questions: merged } : {
             questions: merged,
@@ -983,7 +1001,7 @@ async function syncData(allowFullReload = true) {
             await setCacheDB('global_admin_sync_ts', resJson.serverTime || Date.now());
         }
         if (nextQuestionsCursor) await setCacheDB('global_questions_ts', nextQuestionsCursor);
-        if (USE_SUPABASE_QUESTIONS && !stale) await setQuestionsStale(false); // หลังเขียน cache ครบ ไม่งั้นปิดแท็บคาไว้ = delta หายเงียบ
+        if (USE_SUPABASE_QUESTIONS && !stale) await questionsLoaded(); // หลังเขียน cache ครบ ไม่งั้นปิดแท็บคาไว้ = delta หายเงียบ
 
         globalData = newData;
 

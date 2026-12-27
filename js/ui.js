@@ -417,7 +417,7 @@ function openManageQuestionsMenu() {
 // DATABASE ไม่มี service worker → ล้าง store เดียวก็เคลียร์แคชครบ
 function clearAdminCacheAndReload() {
     if (document.body.classList.contains('questions-stale')) {
-        Swal.fire('ยังล้างแคชไม่ได้', 'ตอนนี้โหลดข้อสอบล่าสุดไม่ได้ ถ้าล้างแคช ข้อสอบในเครื่องนี้จะหายหมดจนกว่าระบบจะกลับมา', 'warning');
+        Swal.fire('ยังล้างแคชไม่ได้', 'ฐานข้อมูลข้อสอบมีปัญหาหรือเพิ่งกลับมา ถ้าล้างแคชตอนนี้ ข้อสอบในเครื่องนี้อาจหายหมดหรือกลายเป็นข้อมูลเก่า', 'warning');
         return;
     }
     Swal.fire({
