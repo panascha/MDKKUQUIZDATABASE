@@ -106,11 +106,6 @@ window.openAddAnnouncementModal = function () {
         }
     }).then(async (result) => {
         if (result.isConfirmed) {
-            // Optimistic Update ทันที
-            if (!globalData.announcements) globalData.announcements = [];
-            globalData.announcements.push(result.value);
-            window.renderAnnouncementsList();
-
             try {
                 await sendAdminAction('addAnnouncement', result.value);
             } catch (e) {
@@ -172,13 +167,6 @@ window.openEditAnnouncementModal = function (id) {
         }
     }).then(async (result) => {
         if (result.isConfirmed) {
-            // Optimistic Update ทันที
-            const idx = globalData.announcements.findIndex(a => a.Id === id);
-            if (idx !== -1) {
-                globalData.announcements[idx] = result.value;
-            }
-            window.renderAnnouncementsList();
-
             try {
                 await sendAdminAction('editAnnouncement', result.value);
             } catch (e) {
@@ -202,10 +190,6 @@ window.deleteAnnouncement = async function (id) {
     });
 
     if (result.isConfirmed) {
-        // Optimistic Update ทันที
-        globalData.announcements = globalData.announcements.filter(a => a.Id !== id);
-        window.renderAnnouncementsList();
-
         try {
             await sendAdminAction('deleteAnnouncement', { Id: id });
         } catch (e) {

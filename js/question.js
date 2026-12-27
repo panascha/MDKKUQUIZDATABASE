@@ -161,6 +161,30 @@ function openEditModal(id, suggestedAnswer = null) {
     $('#editQuestionModal').modal('show');
 }
 
+function driveFileId(url) {
+    const m = /[?&]id=([^&]+)/.exec(url) || /\/d\/([^\/?]+)/.exec(url);
+    return m ? m[1] : '';
+}
+
+// ลบก่อนบันทึก = ปิดหน้าต่างทิ้งแล้วข้อสอบยังชี้ไปไฟล์ในถังขยะ จึงเรียกหลัง editQuestion สำเร็จเท่านั้น
+// backend เช็กการใช้ซ้ำแค่ img/choices ของข้ออื่น — คำอธิบายของข้ออื่นและทุกช่องของข้อนี้ต้องเช็กที่นี่
+async function deleteRemovedImages(urls, saved) {
+    const kept = [saved.img, saved.choices, saved.explain].join(' ');
+    for (const url of new Set(urls)) {
+        const fileId = driveFileId(url);
+        if (!fileId || kept.includes(fileId)) continue;
+        if (globalData.questions.some(q => q.questionId !== saved.id && String(q.explain || '').includes(fileId))) continue;
+        try {
+            const res = await sendWithRetry({
+                action: 'deleteImage',
+                username: currentUser.username,
+                data: { url: url, currentQid: saved.id }
+            });
+            if (!res || res.result !== 'success') console.warn('[deleteImage] ไฟล์ยังอยู่ใน Drive:', res && res.message);
+        } catch (e) { console.warn('[deleteImage] ไฟล์ยังอยู่ใน Drive:', e); }
+    }
+}
+
 // อัปเดตแถวเดียวใน DataTable แบบ in-place แทนการ clear+rows.add ทั้ง 24k แถว (ต้นเหตุ UI ค้าง)
 function updateQuestionRowInTables(qId) {
     const q = globalData.questions.find(x => x.questionId === qId);
@@ -209,6 +233,8 @@ async function saveQuestionChanges() {
     // Snapshot ข้อมูลสื่อประกอบคำอธิบาย (Explain Media)
     const snapshotPendingExplain = [...pendingExplainMedia];
     const snapshotExistingExplain = [...existingExplainMedia];
+    const snapshotChoiceImages = { ...choiceImagesData };
+    const snapshotRemoved = [...removedImageUrls];
 
     // Snapshot ข้อมูลตัวเลือก (Choices) พร้อม ImageData ป้องกัน Error
     const rowsSnapshot = [];
@@ -290,6 +316,7 @@ async function saveQuestionChanges() {
 
     // --- STEP 3: ทำงานเบื้องหลัง (Background Processing) ---
     (async () => {
+        let asked = false, finalRes = null, saved = false;
         try {
             activeUploadsCount++;
 
@@ -371,11 +398,25 @@ async function saveQuestionChanges() {
                 answer: finalAnswerServer
             };
 
-            const finalRes = await sendWithRetry({
+            asked = true;
+            finalRes = await sendWithRetry({
                 action: 'editQuestion',
                 username: currentUser.username,
                 data: savePayload
             });
+            if (!finalRes || finalRes.result !== 'success') throw new Error((finalRes && finalRes.message) || 'บันทึกไม่สำเร็จ');
+            saved = true;
+            deleteRemovedImages(snapshotRemoved, savePayload);
+            // แทนตัวแทนรูป ([IMAGE_PENDING], base64) ด้วย URL จริงก่อนขั้นปิดรายงาน ซึ่งพังได้
+            if (qIndex !== -1) {
+                globalData.questions[qIndex].img = serverMainUrls.join('///');
+                globalData.questions[qIndex].explain = serializeExplain(explainText, serverExplainUrls);
+                globalData.questions[qIndex].choices = serverChoicesArray.join('///');
+                globalData.questions[qIndex].answer = finalAnswerServer;
+
+                setCacheDB('global_admin_data', globalData).catch(e => console.warn("Cache write failed:", e));
+                updateQuestionRowInTables(qId);
+            }
 
             // 3.4 จัดการ Report (ถ้ามี) — อัปเดตทุก report ของ questionId นี้
             // ใช้ค่าที่ snapshot ไว้ตอนต้นฟังก์ชัน — ตอนนี้ modal ปิดและ data ถูกล้างไปแล้ว
@@ -399,17 +440,7 @@ async function saveQuestionChanges() {
                 $('#editQuestionModal').removeData('reportData');
             }
 
-            // สลัก URL รูปจริงของกูเกิลไดรฟ์ลงสู่หน่วยความจำท้องถิ่นทันทีเมื่อบันทึกผ่านเซิร์ฟเวอร์เสร็จสมบูรณ์
             if (finalRes && finalRes.result === 'success') {
-                if (qIndex !== -1) {
-                    globalData.questions[qIndex].img = serverMainUrls.join('///');
-                    globalData.questions[qIndex].explain = serializeExplain(explainText, serverExplainUrls);
-                    globalData.questions[qIndex].choices = serverChoicesArray.join('///');
-                    globalData.questions[qIndex].answer = finalAnswerServer;
-
-                    setCacheDB('global_admin_data', globalData).catch(e => console.warn("Cache write failed:", e));
-                    updateQuestionRowInTables(qId);
-                }
 
                 bgToast.fire({
                     icon: 'success',
@@ -424,6 +455,7 @@ async function saveQuestionChanges() {
 
         } catch (error) {
             console.error("Sync Error:", error);
+            if (saved) return; // ข้อสอบบันทึกแล้ว พังที่การปิดรายงาน — sendAdminAction แจ้งและโหลดข้อมูลใหม่เอง
 
             // กระบวนการย้อนกลับ (Rollback) ข้อมูลทันทีเมื่อการส่งข้อมูลหลังบ้านล้มเหลว
             if (qIndex !== -1 && originalQuestionBackup) {
@@ -433,10 +465,29 @@ async function saveQuestionChanges() {
                 updateDashboard();
             }
 
+            // ส่งไปแล้วแต่ไม่ได้คำตอบ: GAS อาจเขียนเสร็จแล้ว response หาย
+            const unsure = asked && !finalRes;
             Swal.fire({
                 icon: 'error',
-                title: 'การซิงค์ข้อมูลขัดข้อง (ย้อนกลับข้อมูลแล้ว)',
-                text: error.message,
+                title: (unsure ? 'ไม่แน่ใจว่าบันทึกแล้วหรือยัง: ข้อ ' : 'ยังไม่ได้บันทึกข้อ ') + qId,
+                text: isSessionExpired({ result: 'error', message: error.message })
+                    ? 'เข้าสู่ระบบหมดอายุ กรุณาล็อกอินใหม่แล้วกดบันทึกอีกครั้ง'
+                    : (unsure ? 'เซิร์ฟเวอร์ไม่ตอบกลับ กดบันทึกซ้ำได้: ' : '') + error.message,
+            }).then(() => {
+                // เปิดหน้าต่างเดิมพร้อมสิ่งที่แก้ไว้ — ช่องข้อความยังอยู่ใน DOM ส่วนรูปถูกล้างตอน hidden.bs.modal
+                // ข้ามถ้าเปิดหน้าต่างอื่นอยู่ หรือฟอร์มถูกวาดใหม่ไปแล้ว (id แถวตัวเลือกไม่ใช่ชุดเดิม)
+                const sameForm = $('#edit-q-id').val() === qId && rowsSnapshot.every(r => document.getElementById(r.id));
+                if (!sameForm || $('.modal.show').length) return;
+                existingMainImages = snapshotExistingMain;
+                pendingMainImages = snapshotPendingMain;
+                existingExplainMedia = snapshotExistingExplain;
+                pendingExplainMedia = snapshotPendingExplain;
+                choiceImagesData = snapshotChoiceImages;
+                removedImageUrls = snapshotRemoved;
+                syncMainImageGallery();
+                syncExplainMediaGallery();
+                if (reportData) $('#editQuestionModal').data('reportData', reportData);
+                $('#editQuestionModal').modal('show');
             });
         } finally {
             activeUploadsCount--;
@@ -714,15 +765,10 @@ function removeChoiceImage(rowId) {
         const $row = $('#' + rowId);
         const $input = $row.find('.choice-text-input');
         const imgData = choiceImagesData[rowId];
-        const qId = $('#edit-q-id').val();
 
-        // 1. ถ้าเป็นรูปใน Google Drive ให้ส่งคำสั่งลบไปที่ Server
+        // 1. ถ้าเป็นรูปใน Google Drive จดไว้ลบหลังบันทึก
         if (imgData && imgData.type === 'existing' && imgData.data.includes('drive.google.com')) {
-            sendWithRetry({
-                action: 'deleteImage',
-                username: currentUser.username,
-                data: { url: imgData.data, currentQid: qId }
-            });
+            removedImageUrls.push(imgData.data);
         }
 
         // 2. ล้างข้อมูลใน Memory
@@ -742,16 +788,9 @@ function removeChoiceMedia(rowId) {
         const $row = $('#' + rowId);
         const $input = $row.find('.choice-text-input');
         const urlToRemove = $input.val().trim();
-        const qId = $('#edit-q-id').val();
 
-        // 1. ถ้าเป็นลิงก์ Google Drive ให้สั่งลบใน Drive ด้วย
-        if (urlToRemove.includes('drive.google.com')) {
-            sendWithRetry({
-                action: 'deleteImage',
-                username: currentUser.username,
-                data: { url: urlToRemove, currentQid: qId }
-            });
-        }
+        // 1. ถ้าเป็นลิงก์ Google Drive จดไว้ลบหลังบันทึก
+        if (urlToRemove.includes('drive.google.com')) removedImageUrls.push(urlToRemove);
 
         // 2. 🔥 ล้างข้อมูลใน Memory และช่อง Input ทันทีในคลิกเดียว
         if (choiceImagesData[rowId] && choiceImagesData[rowId].blob) {
@@ -766,7 +805,7 @@ function removeChoiceMedia(rowId) {
         renderChoicePreview($input);
         syncChoicesToHiddenInput();
 
-        bgToast.fire({ icon: 'success', title: 'ลบสื่อและลิงก์ออกแล้ว', timer: 1500 });
+        bgToast.fire({ icon: 'success', title: 'นำสื่อและลิงก์ออกแล้ว (อย่าลืมกด Save Changes)', timer: 2000 });
     }
 
 function addNewChoiceRow() {
@@ -930,24 +969,19 @@ function updateEditImageGallery() {
 
 function removeCurrentImageFromGallery() {
         let isExisting = editImageIndex < existingMainImages.length;
-        let qId = $('#edit-q-id').val();
 
         if (isExisting) {
             let urlToRemove = existingMainImages[editImageIndex];
             Swal.fire({
                 title: 'ลบรูปภาพโจทย์?',
-                text: "ไฟล์จะถูกย้ายลงถังขยะและลิงก์จะถูกนำออกจากข้อสอบทันที",
+                text: "รูปจะถูกนำออกจากข้อสอบ และไฟล์จะย้ายลงถังขยะเมื่อกด Save Changes",
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonText: 'ลบภาพและลิงก์'
             }).then(async (result) => {
                 if (result.isConfirmed) {
-                    // 1. ส่งคำสั่งลบไฟล์ใน Drive (ทำงานเบื้องหลัง)
-                    sendWithRetry({
-                        action: 'deleteImage',
-                        username: currentUser.username,
-                        data: { url: urlToRemove, currentQid: qId }
-                    });
+                    // 1. จดไว้ลบไฟล์ใน Drive หลังบันทึก
+                    removedImageUrls.push(urlToRemove);
 
                     // 2. 🔥 ลบลิงก์ออกจากรายการในหน้าจอทันที (สำคัญ!)
                     existingMainImages.splice(editImageIndex, 1);
@@ -1621,24 +1655,18 @@ function updateExplainMediaGallery() {
 
 function removeCurrentExplainMediaFromGallery() {
     let isExisting = explainImageIndex < existingExplainMedia.length;
-    let qId = $('#edit-q-id').val();
 
     if (isExisting) {
         let urlToRemove = existingExplainMedia[explainImageIndex];
         Swal.fire({
             title: 'ลบสื่อประกอบคำอธิบาย?',
-            text: "ไฟล์จะถูกย้ายลงถังขยะและลิงก์จะถูกนำออกจากคำอธิบายทันที",
+            text: "สื่อจะถูกนำออกจากคำอธิบาย และไฟล์จะย้ายลงถังขยะเมื่อกด Save Changes",
             icon: 'warning',
             showCancelButton: true,
             confirmButtonText: 'ลบภาพและลิงก์'
         }).then(async (result) => {
             if (result.isConfirmed) {
-                sendWithRetry({
-                    action: 'deleteImage',
-                    username: currentUser.username,
-                    data: { url: urlToRemove, currentQid: qId }
-                });
-
+                removedImageUrls.push(urlToRemove);
                 existingExplainMedia.splice(explainImageIndex, 1);
                 syncExplainMediaGallery();
                 bgToast.fire({ icon: 'success', title: 'นำรูปภาพและลิงก์ออกแล้ว (อย่าลืมกด Save Changes)', timer: 2000 });

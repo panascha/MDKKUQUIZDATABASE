@@ -399,7 +399,7 @@ function updateLogsToolbar() {
         $('#log-load-more').toggleClass('hidden', _logsExhausted || logs.length < LOG_PAGE_SIZE);
     }
 
-// log เก่ากว่าที่โหลดอยู่ — getLogsPage (DEVELOPER-only); 'forbidden' ≠ session_expired จึงไม่ถูก logout
+// log เก่ากว่าที่โหลดอยู่ — getLogsPage (DEVELOPER-only); 'forbidden' ≠ session_expired
 async function loadOlderLogs() {
         if (_logsLoadingMore) return;
         _logsLoadingMore = true;
@@ -420,8 +420,8 @@ async function loadOlderLogs() {
                 updateLogsToolbar();
             } else if (res && res.message === 'forbidden') {
                 Swal.fire('ไม่มีสิทธิ์', 'การดู log ย้อนหลังจำกัดเฉพาะ DEVELOPER', 'warning');
-            } else if (res && (res.message === 'session_expired' || res.message === 'token_expired')) {
-                // api.js จัดการ logout ให้แล้ว — ไม่ต้องแสดง error ซ้ำ
+            } else if (isSessionExpired(res)) {
+                // แถบ #session-expired-bar บอกผู้ใช้แล้ว (noteSessionExpired ใน api.js)
             } else {
                 Swal.fire('โหลดไม่สำเร็จ', (res && res.message) || 'ไม่สามารถโหลด log เพิ่มได้', 'error');
             }

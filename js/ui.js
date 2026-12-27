@@ -246,6 +246,7 @@ function logoutAdmin() {
             try { google.accounts.id.disableAutoSelect(); } catch (e) { }
         }
         sessionToken = '';
+        document.getElementById('session-expired-bar').hidden = true;
         isAdmin = false;
         currentUser = { displayName: 'Guest', avatar: '', username: '', role: '' };
         updateAuthUI(false);
@@ -314,6 +315,11 @@ function confirmAdmin() {
         // ... (โค้ด confirmAdmin เดิม) ...
         if (!isAdmin || (!currentUser.username && !currentUser.email)) {
             Swal.fire('Access Denied', 'เซสชันหมดอายุหรือคุณไม่มีสิทธิ์เข้าถึง กรุณาล็อกอินใหม่', 'warning');
+            return false;
+        }
+        // token หมดอายุแล้ว (noteSessionExpired) — หยุดก่อนปิดหน้าต่างหรือแก้ข้อมูลในเครื่อง
+        if (!sessionToken) {
+            Swal.fire('เข้าสู่ระบบหมดอายุ', 'ยังไม่ได้บันทึก กรุณาล็อกอินใหม่แล้วกดอีกครั้ง', 'warning');
             return false;
         }
         return true;
@@ -410,6 +416,10 @@ function openManageQuestionsMenu() {
 // ล้างแคช IndexedDB ของแอดมินแล้วโหลดข้อมูลใหม่ (แก้ปัญหาข้อมูลค้าง/ไม่อัปเดต)
 // DATABASE ไม่มี service worker → ล้าง store เดียวก็เคลียร์แคชครบ
 function clearAdminCacheAndReload() {
+    if (document.body.classList.contains('questions-stale')) {
+        Swal.fire('ยังล้างแคชไม่ได้', 'ตอนนี้โหลดข้อสอบล่าสุดไม่ได้ ถ้าล้างแคช ข้อสอบในเครื่องนี้จะหายหมดจนกว่าระบบจะกลับมา', 'warning');
+        return;
+    }
     Swal.fire({
         title: 'ล้างแคชและโหลดใหม่?',
         text: 'ข้อมูลที่ยังไม่ได้บันทึก (เช่น งานแปลง PDF ที่ค้างอยู่) จะหายไป',

@@ -272,6 +272,7 @@ async function convertBatchViaGAS(prompt, payloadExtra, label) {
         json = await recoverConvertedResult(requestId, authFields);
         if (!json) throw new Error(lostMsg);
     }
+    noteSessionExpired(json, authFields.sessionToken);
     if (json.result !== 'success') throw new Error(json.message || 'แปลงไม่สำเร็จ (backend error)');
 
     const rawText = json.raw || '';

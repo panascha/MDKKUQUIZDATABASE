@@ -63,6 +63,45 @@
 
 
 
+        /* --- Session expired --- */
+        /* ลำดับชั้น: #report-card 3000 < แถบ < หน้าต่างล็อกอิน < Swal (ผลล็อกอินต้องอ่านได้) */
+        #session-expired-bar {
+            position: fixed;
+            inset: auto 0 0 0;
+            z-index: 3050;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 16px;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+            background: #b02a37;
+            color: #fff;
+        }
+
+        #session-expired-bar[hidden] {
+            display: none;
+        }
+
+        #loginModal {
+            z-index: 3100;
+            /* backdrop ของ Bootstrap อยู่ใต้หน้าต่างแก้ไขที่เปิดค้าง */
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        .swal2-container {
+            z-index: 3200 !important;
+        }
+
+        /* --- Questions may be old (setQuestionsStale in app.js) --- */
+        .questions-stale-note {
+            display: none;
+        }
+
+        body.questions-stale .questions-stale-note {
+            display: block;
+        }
+
         /* --- Diff Viewer Styles --- */
         .modal-dialog.modal-xl {
             max-width: 95% !important;

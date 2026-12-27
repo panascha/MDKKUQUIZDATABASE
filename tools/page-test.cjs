@@ -51,5 +51,22 @@ const evil = '<img src=x onerror=alert(1)>', $ = id => w.document.getElementById
     const asked = []; w.sbFetchPaged = async p => { asked.push(p.split('?')[0]); return [p.split('?')[0]]; };
     w.eval(fn('api.js', 'fetchSupabaseAdminSlices')); const slices = await w.fetchSupabaseAdminSlices();
     assert(!asked.includes('v_reports')); assert(!('report' in slices)); assert.strictEqual(slices.votes[0], 'v_votes');
+
+    // login หมดอายุ: ทิ้งเฉพาะ token ที่ตาย, แถบขึ้น, forbidden และคำตอบเก่าไม่นับ
+    w.document.body.insertAdjacentHTML('beforeend', '<div id="session-expired-bar" hidden></div>');
+    const bar = $('session-expired-bar'), KEY = 'mdkku_session_token';
+    w.eval('var sessionToken="", SHARED_TOKEN_KEY="' + KEY + '", isAdmin=true, currentUser={username:"n",role:"Admin"};' + fn('api.js', 'isSessionExpired') + fn('api.js', 'noteSessionExpired') + fn('ui.js', 'confirmAdmin'));
+    const note = (message, used, result = 'error') => { w.sessionToken = 'T1'; w.localStorage.setItem(KEY, 'T1'); bar.hidden = true; const r = { result, message }; assert.strictEqual(w.noteSessionExpired(r, used), r); return !bar.hidden; };
+    for (const m of ['session_expired', 'token_expired', 'Session หมดอายุ กรุณาล็อกอินใหม่', 'Session หมดอายุ หรือไม่ได้รับอนุญาตให้เข้าถึง']) {
+        assert(note(m, 'T1'), m); assert.strictEqual(w.sessionToken, ''); assert.strictEqual(w.localStorage.getItem(KEY), null);
+        swal.length = 0; assert.strictEqual(w.confirmAdmin(), false); assert.strictEqual(swal.length, 1);
+    }
+    for (const [m, used, res] of [['forbidden', 'T1'], ['session_expired', 'OLD'], ['session_expired', undefined], ['session_expired', 'T1', 'success']]) {
+        assert(!note(m, used, res), m + used); assert.strictEqual(w.sessionToken, 'T1'); assert.strictEqual(w.localStorage.getItem(KEY), 'T1'); assert.strictEqual(w.confirmAdmin(), true);
+    }
+    // ทุก fetch ที่แนบ sessionToken เองต้องผ่าน noteSessionExpired
+    for (const f of fs.readdirSync(path.join(__dirname, '..', 'js'))) {
+        const s = js(f); if (/fetch\(APPSCRIPT_URL/.test(s) && /sessionToken:/.test(s)) assert(/noteSessionExpired\(/.test(s), f);
+    }
     console.log('page-test: ok');
 })().catch(e => { console.error(e); process.exit(1); });

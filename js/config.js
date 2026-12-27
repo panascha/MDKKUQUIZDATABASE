@@ -70,6 +70,9 @@ window.explainImageArray = [];
 
 window.choiceImagesData = {};
 
+// รูปที่กดลบในหน้าต่างแก้ไข — ย้ายลงถังขยะจริงหลังบันทึกข้อสอบสำเร็จ (deleteRemovedImages)
+window.removedImageUrls = [];
+
 window.choiceRowCounter = 0;
 
 window.currentLibraryTarget = { type: 'main', rowId: null };

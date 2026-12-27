@@ -197,6 +197,7 @@
         <div class="container-fluid">
 
             <!-- SECTION: Dashboard (Public) -->
+            <div class="alert alert-warning questions-stale-note" role="status"><b>โหลดข้อสอบล่าสุดไม่ได้</b> ข้อสอบในหน้านี้อาจเก่า รายงานและหมวดยังอัปเดตตามปกติ</div>
             <div id="sec-dashboard" class="content-section">
                 <!-- Stats Row -->
                 <div class="row g-3 mb-4">
@@ -1884,6 +1885,7 @@
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="ปิด"></button>
             </div>
             <div class="modal-body">
+                <div class="alert alert-warning questions-stale-note"><b>ข้อนี้อาจเป็นข้อมูลเก่า</b> โหลดข้อสอบล่าสุดไม่ได้ กดบันทึกอาจทับการแก้ไขใหม่กว่าของคนอื่น</div>
                 <form id="editForm">
                     <input type="hidden" id="edit-q-id">
 
@@ -2176,6 +2178,12 @@
 <!-- 4. OVERLAYS (Loading) -->
 <!-- ==================================================================== -->
 <!-- Loading Overlay -->
+<!-- แสดงโดย noteSessionExpired (js/api.js) — แยกจาก Swal เพราะ Swal ของผู้เรียกจะทับกัน -->
+<div id="session-expired-bar" role="alert" hidden>
+    <span><b>เข้าสู่ระบบหมดอายุ</b> รายการที่เพิ่งกดอาจยังไม่ถูกบันทึก ล็อกอินใหม่แล้วกดบันทึกอีกครั้ง</span>
+    <button type="button" class="btn btn-light text-dark fw-bold" onclick="openLoginModal()">ล็อกอินใหม่</button>
+</div>
+
 <div id="loading-overlay">
     <div class="text-center">
         <div class="spinner-border text-primary" role="status" style="width: 3.5rem; height: 3.5rem;"></div>

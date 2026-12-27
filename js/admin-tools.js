@@ -86,6 +86,7 @@ async function runBatchAction(action) {
 
     aiGenSetBusy(true);
     const t0 = Date.now();
+    const usedToken = sessionToken;
     aiGenStatus(`<span class="text-primary"><i class="fas fa-spinner fa-spin"></i> กำลังรัน ${cfg.label} (${subject})… <span id="ai-gen-elapsed">0s</span></span>`);
     aiGenTimerId = setInterval(() => {
         $('#ai-gen-elapsed').text(Math.floor((Date.now() - t0) / 1000) + 's');
@@ -97,9 +98,9 @@ async function runBatchAction(action) {
             method: 'POST',
             redirect: 'follow',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: action, subject: subject, username: currentUser.username, sessionToken: (typeof sessionToken === 'string' && sessionToken) || undefined })
+            body: JSON.stringify({ action: action, subject: subject, username: currentUser.username, sessionToken: usedToken || undefined })
         });
-        const data = await resp.json();
+        const data = noteSessionExpired(await resp.json(), usedToken);
         const secs = Math.floor((Date.now() - t0) / 1000);
         if (data.result === 'success') {
             const detail = cfg.fields.map(f => `${f}: ${data[f] !== undefined ? data[f] : '-'}`).join(', ');

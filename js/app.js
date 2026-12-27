@@ -222,6 +222,7 @@ $(document).ready(function () {
         existingExplainMedia = [];
         pendingExplainMedia = [];
         choiceImagesData = {};
+        removedImageUrls = [];
         $('#main-image-hidden-input').val('');
         $('#explain-media-hidden-input').val('');
         syncMainImageGallery();
@@ -514,12 +515,20 @@ function hasAdminAuth() {
 
 // Hydrate from IndexedDB + paint (no network) — instant first-paint before auth/sync
 async function hydrateCacheAndRender() {
+    document.body.classList.toggle('questions-stale', !!(await getCacheDB('global_questions_stale')));
     const cacheKey = 'global_admin_data';
     const localData = await getCacheDB(cacheKey);
     if (localData && !globalData.questions.length) {
         globalData = localData;
         finalizeDataLoading();
     }
+}
+
+// โหลดข้อสอบจาก Supabase ไม่ได้ ⇒ ใช้ข้อสอบเดิมในเครื่องต่อ แต่ต้องบอกแอดมินว่าอาจเก่า (บันทึกทับทั้งแถว)
+// เก็บลง cache เพราะ syncData ต้องรู้ว่ายังค้าง question delta แม้เวอร์ชันของ GAS ตรงแล้ว
+async function setQuestionsStale(stale) {
+    document.body.classList.toggle('questions-stale', stale);
+    await setCacheDB('global_questions_stale', stale);
 }
 
 async function fetchData(forceRefresh = false, isAutoPoll = false) {
@@ -585,6 +594,7 @@ async function fetchData(forceRefresh = false, isAutoPoll = false) {
         // cursor ของ questions แยกจาก GAS โดยเจตนา — คนละแหล่ง คนละนาฬิกา
         // ค่านี้มาจาก data_version() ของ DB เท่านั้น ห้าม fallback เป็น Date.now() ของเครื่อง client
         if (loaded.questionsCursor) await setCacheDB('global_questions_ts', loaded.questionsCursor);
+        await setQuestionsStale(false);
         reconcile = !!loaded.reconcileWithGAS;
 
             // 3. ตรวจสอบว่าแอดมินกำลังยุ่งอยู่หรือไม่ (เปิด Modal ใดๆ อยู่)
@@ -616,7 +626,12 @@ async function fetchData(forceRefresh = false, isAutoPoll = false) {
 
         } catch (error) {
             console.error("Fetch Data Error:", error);
-            if (!isAutoPoll) {
+            if (USE_SUPABASE_QUESTIONS && globalData.questions.length) {
+                await setQuestionsStale(true);
+                reconcile = true; // รายงาน/หมวด/ประกาศมาจาก GAS ยังโหลดได้
+                // Swal มีได้ทีละกล่อง: toast จะปิดข้อความผลบันทึกที่แอดมินยังไม่ได้อ่าน
+                if (!isAutoPoll && !Swal.isVisible()) bgToast.fire({ icon: 'warning', title: 'โหลดข้อสอบล่าสุดไม่ได้ ใช้ข้อสอบเดิมในเครื่องไปก่อน', timer: 4000 });
+            } else if (!isAutoPoll) {
                 Swal.fire({ icon: 'error', title: 'การเชื่อมต่อผิดพลาด', text: 'ไม่สามารถโหลดข้อมูลใหม่ได้' });
             }
         } finally {
@@ -927,20 +942,31 @@ async function syncData(allowFullReload = true) {
             skipQuestionDelta: !!USE_SUPABASE_QUESTIONS
         });
 
-        if (resJson.status === 'NOT_MODIFIED') {
+        const notModified = resJson.status === 'NOT_MODIFIED';
+        if (notModified) {
             // เวอร์ชันตรง = ไม่มีการเขียนใดๆ จนถึง serverTime — เลื่อนจุดอ้างอิงได้ปลอดภัย
             await setCacheDB('global_admin_sync_ts', resJson.serverTime || Date.now());
-            return;
-        }
-        if (resJson.result !== 'success') throw new Error(resJson.message || 'getAdminSync error');
+            if (!USE_SUPABASE_QUESTIONS || !(await getCacheDB('global_questions_stale'))) return;
+        } else if (resJson.result !== 'success') throw new Error(resJson.message || 'getAdminSync error');
 
         // 1. merge question delta ตาม questionId
-        const { merged, changedCount, nextQuestionsCursor } = USE_SUPABASE_QUESTIONS
-            ? await mergeQuestionDeltaFromSupabase(questionsCursor)
-            : mergeQuestionDeltaFromGAS(resJson);
+        let delta, stale = false;
+        if (USE_SUPABASE_QUESTIONS) {
+            try { delta = await mergeQuestionDeltaFromSupabase(questionsCursor); }
+            catch (e) {
+                // Supabase ล่ม: คง cursor เดิมไว้ให้รอบหน้าไล่ทัน แต่ slice จาก GAS ต้องไม่หายไปด้วย
+                console.warn('[syncData] question delta:', e);
+                stale = true;
+            }
+            if (stale) await setQuestionsStale(true);
+            if (stale && notModified) return;
+        } else {
+            delta = mergeQuestionDeltaFromGAS(resJson);
+        }
+        const { merged, changedCount, nextQuestionsCursor } = delta || { merged: globalData.questions, changedCount: 0, nextQuestionsCursor: null };
 
         // 2. replace small slices ทั้งก้อน
-        const newData = {
+        const newData = notModified ? { ...globalData, questions: merged } : {
             questions: merged,
             report: resJson.report || [],
             structure: resJson.structure || [],
@@ -952,9 +978,12 @@ async function syncData(allowFullReload = true) {
         };
 
         await setCacheDB('global_admin_data', newData);
-        await setCacheDB('global_admin_ver', resJson.v);
-        await setCacheDB('global_admin_sync_ts', resJson.serverTime || Date.now());
+        if (!notModified) {
+            await setCacheDB('global_admin_ver', resJson.v);
+            await setCacheDB('global_admin_sync_ts', resJson.serverTime || Date.now());
+        }
         if (nextQuestionsCursor) await setCacheDB('global_questions_ts', nextQuestionsCursor);
+        if (USE_SUPABASE_QUESTIONS && !stale) await setQuestionsStale(false); // หลังเขียน cache ครบ ไม่งั้นปิดแท็บคาไว้ = delta หายเงียบ
 
         globalData = newData;
 

@@ -69,6 +69,22 @@ const SAFE_SLOW404_RETRY_ACTIONS = new Set([
     'getReviewsAdmin', 'getDonations', 'getDiscussionAdmin', 'getLogsPage'
 ]);
 
+function isSessionExpired(res) {
+    const msg = String((res && res.result === 'error' && res.message) || '');
+    return msg === 'session_expired' || msg === 'token_expired' || msg.startsWith('Session หมดอายุ');
+}
+
+// เรียกกับคำตอบของทุก request ที่แนบ sessionToken (sendWithRetry และจุดที่ fetch เอง) แล้วคืนคำตอบเดิม
+// ทิ้งเฉพาะ token ที่ตายแล้ว — ไม่ปิดหน้าต่าง ไม่ออกจากระบบ งานที่พิมพ์ค้างจึงยังอยู่; แถบหายเมื่อ applyGoogleSessionDb
+// usedToken ไม่ตรงกับตัวปัจจุบัน = คำตอบเก่าที่มาช้า (ล็อกอินใหม่หรือออกจากระบบไปแล้ว)
+function noteSessionExpired(res, usedToken) {
+    if (!isSessionExpired(res) || !usedToken || usedToken !== sessionToken) return res;
+    sessionToken = '';
+    if (localStorage.getItem(SHARED_TOKEN_KEY) === usedToken) localStorage.removeItem(SHARED_TOKEN_KEY);
+    document.getElementById('session-expired-bar').hidden = false;
+    return res;
+}
+
 // Google SSO: แนบ sessionToken อัตโนมัติทุก request — backend ยืนยันตัวตนจาก sessionToken เท่านั้น
 async function sendWithRetry(payload, retries = 3, signal = null) {
     if (typeof sessionToken === 'string' && sessionToken && payload && !payload.sessionToken) {
@@ -151,49 +167,52 @@ async function sendWithRetry(payload, retries = 3, signal = null) {
             continue;
         }
 
-        if (resJson && resJson.result === 'error' &&
-            (resJson.message === 'session_expired' ||
-             resJson.message === 'token_expired' ||
-             resJson.message === 'Session หมดอายุ กรุณาล็อกอินใหม่')) {
-            if (typeof window.logoutEditModeSilent === 'function') {
-                window.logoutEditModeSilent();
-            }
-        }
-
-        return resJson;
+        return noteSessionExpired(resJson, payload && payload.sessionToken);
     }
 }
 
+function removeLocalRow(field, isTarget) {
+    const at = globalData[field].findIndex(isTarget), row = globalData[field][at];
+    globalData[field] = globalData[field].filter(x => !isTarget(x));
+    return () => { if (row && !globalData[field].some(isTarget)) globalData[field].splice(at, 0, row); };
+}
+
+// แก้ข้อมูลในเครื่องก่อนเซิร์ฟเวอร์ตอบ แล้วคืนฟังก์ชันย้อนกลับ (sendAdminAction เรียกเมื่อเซิร์ฟเวอร์ปฏิเสธ)
+// ย้อนเฉพาะแถวของตัวเอง: ระหว่างรอคำตอบ sync หรือรายการอื่นอาจเปลี่ยน globalData ไปแล้ว
+const LOCAL_CHANGES = {
+    deleteQuestion: d => removeLocalRow('questions', q => q.questionId === d.id),
+    deleteCategory: d => removeLocalRow('category', c => c.CategoryID === d.CategoryID),
+    updateReportStatus: d => {
+        const qid = String(d.questionId || '').trim();
+        // ทั้งข้อ: เฉพาะแถวที่ยังรอตรวจ — backend ก็ข้ามแถวที่ปิดไปแล้วเหมือนกัน (ไม่เขียนทับประวัติ)
+        const rows = qid
+            ? globalData.report.filter(r => String(r['QuestionID'] || '').trim() === qid && window.isPendingReport(r))
+            : globalData.report.filter(r => String(r.Time) === String(d.timestamp)).slice(0, 1);
+        const old = rows.map(r => ({ Status: r.Status, AdminNote: r.AdminNote, Done: r.Done }));
+        rows.forEach(r => Object.assign(r, { Status: d.status, AdminNote: d.adminNote, Done: d.done }));
+        return () => rows.forEach((r, i) => Object.assign(r, old[i]));
+    },
+    addAnnouncement: d => {
+        globalData.announcements = [...(globalData.announcements || []), d];
+        window.renderAnnouncementsList();
+        return () => { globalData.announcements = globalData.announcements.filter(a => a !== d); window.renderAnnouncementsList(); };
+    },
+    editAnnouncement: d => {
+        const old = globalData.announcements.find(a => a.Id === d.Id);
+        globalData.announcements = globalData.announcements.map(a => a === old ? d : a);
+        window.renderAnnouncementsList();
+        return () => { globalData.announcements = globalData.announcements.map(a => a === d ? old : a); window.renderAnnouncementsList(); };
+    },
+    deleteAnnouncement: d => {
+        const putBack = removeLocalRow('announcements', a => a.Id === d.Id);
+        window.renderAnnouncementsList();
+        return () => { putBack(); window.renderAnnouncementsList(); };
+    }
+};
+
 async function sendAdminAction(actionName, dataObj, skipReload = false, skipTableRefresh = false) {
         // 1. OPTIMISTIC UPDATE: แก้ไขข้อมูลในเครื่องทันทีตามประเภท Action
-        if (actionName === 'deleteQuestion') {
-            globalData.questions = globalData.questions.filter(q => q.questionId !== dataObj.id);
-        }
-        else if (actionName === 'updateReportStatus') {
-            if (dataObj.questionId) {
-                // Batch: update all reports with same QuestionID
-                const targetQid = String(dataObj.questionId).trim();
-                globalData.report.forEach(r => {
-                    // เฉพาะแถวที่ยังรอตรวจ — backend ก็ข้ามแถวที่ปิดไปแล้วเหมือนกัน (ไม่เขียนทับประวัติ)
-                    if (String(r['QuestionID'] || "").trim() === targetQid && window.isPendingReport(r)) {
-                        r.Status = dataObj.status;
-                        r.AdminNote = dataObj.adminNote;
-                        r.Done = dataObj.done;
-                    }
-                });
-            } else {
-                const rIdx = globalData.report.findIndex(r => String(r.Time) === String(dataObj.timestamp));
-                if (rIdx !== -1) {
-                    globalData.report[rIdx].Status = dataObj.status;
-                    globalData.report[rIdx].AdminNote = dataObj.adminNote;
-                    globalData.report[rIdx].Done = dataObj.done;
-                }
-            }
-        }
-        else if (actionName === 'deleteCategory') {
-            globalData.category = globalData.category.filter(c => c.CategoryID !== dataObj.CategoryID);
-        }
-        // เพิ่มเติมสำหรับการลบ Subject หรือ Group ได้ตามต้องการ...
+        const undo = LOCAL_CHANGES[actionName] && LOCAL_CHANGES[actionName](dataObj);
 
         // 2. บันทึกผลลง Cache และวาดตารางใหม่ทันที (User จะเห็นความเปลี่ยนแปลงทันที)
         // skipTableRefresh: ผู้เรียก (เช่น saveQuestionChanges) จัดการ cache/table ของตัวเองอยู่แล้ว ไม่ต้องทำซ้ำ
@@ -204,6 +223,7 @@ async function sendAdminAction(actionName, dataObj, skipReload = false, skipTabl
         }
 
         // 3. เตรียมส่งข้อมูลไปที่ Server (Background Process)
+        let refused = false;
         try {
             const payload = {
                 action: actionName,
@@ -236,14 +256,26 @@ async function sendAdminAction(actionName, dataObj, skipReload = false, skipTabl
 
                 return resJson;
             } else {
+                refused = true;
                 throw new Error(resJson.message || 'Server error');
             }
         } catch (e) {
             console.error("Admin Action Sync Error:", e);
+            const expired = isSessionExpired({ result: 'error', message: e.message });
+            if (refused && undo) {
+                // คืนค่าเอง ไม่รอ fetchData ข้างล่าง: login หมดอายุหรือ Supabase ล่มแล้วโหลดของจริงมาทับไม่ได้
+                undo();
+                await setCacheDB('global_admin_data', globalData);
+                refreshTables(true);
+                updateDashboard();
+            }
             // หาก Server พัง ให้แจ้งเตือนและบังคับโหลดข้อมูลใหม่เพื่อคืนค่าเดิมที่ถูกต้องจาก Server
             Swal.fire({
                 title: 'การซิงค์ข้อมูลล้มเหลว',
-                text: 'ข้อมูลในเครื่องอาจไม่ตรงกับเซิร์ฟเวอร์ ระบบจะทำการรีโหลดข้อมูลใหม่: ' + e.message,
+                text: expired
+                    ? 'เข้าสู่ระบบหมดอายุ รายการนี้ยังไม่ถูกบันทึก กรุณาล็อกอินใหม่แล้วทำอีกครั้ง'
+                    : (refused ? 'เซิร์ฟเวอร์ไม่รับรายการนี้ จึงยังไม่ถูกบันทึก: '
+                        : 'ข้อมูลในเครื่องอาจไม่ตรงกับเซิร์ฟเวอร์ ระบบจะทำการรีโหลดข้อมูลใหม่: ') + e.message,
                 icon: 'error'
             }).then(() => {
                 fetchData(true);

@@ -49,6 +49,7 @@ async function sendBulkChunks(action, items, extra, chunkSize, onProgress, conti
         const chunk = items.slice(i, i + chunkSize);
         if (onProgress) onProgress(Math.min(i + chunk.length, items.length), items.length);
         let err = '';
+        const usedToken = sessionToken;
         try {
             const resp = await fetch(APPSCRIPT_URL, {
                 method: 'POST',
@@ -57,11 +58,11 @@ async function sendBulkChunks(action, items, extra, chunkSize, onProgress, conti
                 body: JSON.stringify({
                     action: action,
                     username: currentUser.username,
-                    sessionToken: (typeof sessionToken === 'string' && sessionToken) || undefined,
+                    sessionToken: usedToken || undefined,
                     data: Object.assign({}, rest, { [itemsKey]: chunk })
                 })
             });
-            const out = await resp.json();
+            const out = noteSessionExpired(await resp.json(), usedToken);
             if (out.result === 'success') {
                 res.applied += out.applied || 0;
                 res.skipped += out.skipped || 0;

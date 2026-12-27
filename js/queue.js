@@ -11,6 +11,7 @@
 const UPLOAD_BATCH_TIMEOUT_MS = 25000;
 
 async function uploadBatch(items) {
+    const usedToken = sessionToken;
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), UPLOAD_BATCH_TIMEOUT_MS);
     try {
@@ -20,7 +21,7 @@ async function uploadBatch(items) {
             body: JSON.stringify({
                 action: 'uploadImagesBatch',
                 username: currentUser.username,
-                sessionToken: (typeof sessionToken === 'string' && sessionToken) || undefined,
+                sessionToken: usedToken || undefined,
                 images: items.map(item => ({
                     base64: item.entry.base64,
                     questionId: item.questionId,
@@ -33,7 +34,7 @@ async function uploadBatch(items) {
             signal: controller.signal
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return await response.json();
+        return noteSessionExpired(await response.json(), usedToken);
     } catch (e) {
         if (e.name === 'AbortError') throw new Error(`uploadBatch timed out after ${UPLOAD_BATCH_TIMEOUT_MS / 1000}s`);
         throw e;

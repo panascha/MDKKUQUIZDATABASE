@@ -12,6 +12,7 @@ function applyGoogleSessionDb(user, token) {
     currentUser = user;
     sessionToken = token;
     isAdmin = !!(user && user.role && user.role !== 'Student');
+    document.getElementById('session-expired-bar').hidden = true;
     updateAuthUI(true);
 }
 
@@ -68,8 +69,7 @@ async function resumeSharedGoogleSession() {
                 applyGoogleSessionDb(res.user, token);
                 console.log('🔐 Google session (ร่วมกับ MDKKUQUIZ) กู้คืนสำเร็จ: ' + res.user.displayName + ' [' + res.user.role + ']');
                 promptStudentIdDb(res.user);
-            } else if (res.result === 'error' &&
-                       (res.message === 'session_expired' || res.message === 'token_expired' || res.message === 'Session หมดอายุ กรุณาล็อกอินใหม่')) {
+            } else if (isSessionExpired(res)) {
                 // token หมดอายุ/ถูกเพิกถอน — ล้างทิ้งทั้งสองแอปจะได้ไม่ยิง token ตายซ้ำ
                 localStorage.removeItem(SHARED_TOKEN_KEY);
                 if (sessionToken === token) sessionToken = '';

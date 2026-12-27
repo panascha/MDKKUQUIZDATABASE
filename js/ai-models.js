@@ -177,7 +177,6 @@ async function renderAiModelsPanel() {
 }
 
 // POST เดียว ไม่ retry (setModelRpd refill _Remaining — retry จะ refill ซ้ำ) — แนบ sessionToken เองเหมือน runBatchAction
-// ข้อความ error 'forbidden' ต้องแยกจาก session_expired/token_expired: fetch ตรงนี้ไม่ผ่าน sendWithRetry จึงไม่ logout
 async function postSetModelRpd(model, fields) {
     const payload = Object.assign({
         action: 'setModelRpd', model: model,
@@ -189,7 +188,7 @@ async function postSetModelRpd(model, fields) {
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload)
     });
-    return resp.json();
+    return noteSessionExpired(await resp.json(), payload.sessionToken);
 }
 
 function aiModelErrorText(data) {
