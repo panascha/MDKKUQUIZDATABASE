@@ -178,7 +178,6 @@ async function spSaveConverterLinks() {
         const res = await sendWithRetry({
             action: 'setCategorySourcePdf',
             username: currentUser.username,
-            adminPass: adminPass,
             user: currentUser.displayName,
             data: [item],
             metadata: navigator.userAgent

@@ -16,8 +16,7 @@ async function loadFeedbackSection() {
     try {
         const res = await sendWithRetry({
             action: 'getFeedback',
-            username: currentUser.username,
-            adminPass: adminPass
+            username: currentUser.username
         });
         if (!res || res.result !== 'success') throw new Error((res && res.message) || 'unknown');
         renderFeedbackRows(res.feedback || []);

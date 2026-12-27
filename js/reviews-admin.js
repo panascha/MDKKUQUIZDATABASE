@@ -16,8 +16,7 @@ async function loadReviewsSection() {
     try {
         const res = await sendWithRetry({
             action: 'getReviewsAdmin',
-            username: currentUser.username,
-            adminPass: adminPass
+            username: currentUser.username
         });
         if (!res || res.result !== 'success') throw new Error((res && res.message) || 'unknown');
         _reviewsCache = res.reviews || [];
@@ -68,7 +67,7 @@ function renderReviewRows() {
 }
 
 async function updateReviewStatusUI(rowIndex, status, note) {
-    const payload = { action: 'updateReviewStatus', rowIndex: rowIndex, status: status, username: currentUser.username, adminPass: adminPass };
+    const payload = { action: 'updateReviewStatus', rowIndex: rowIndex, status: status, username: currentUser.username };
     if (note) payload.note = note;
     try {
         const res = await sendWithRetry(payload);

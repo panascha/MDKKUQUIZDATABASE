@@ -40,8 +40,6 @@ window.currentUser = { displayName: 'Guest', avatar: '', username: '', role: '' 
 
 window.isAdmin = false;
 
-window.adminPass = '';
-
 // Google SSO — session token ใช้ร่วมกับ MDKKUQUIZREAL (localStorage key เดียวกัน, origin เดียวกันบน GitHub Pages)
 window.sessionToken = '';
 
@@ -137,7 +135,7 @@ window.transformUrl = (url) => {
     if (url.startsWith('blob:') || url.startsWith('data:')) return url;
     if (url.includes('/preview') || url.toLowerCase().includes('.pdf')) return url;
     const match = url.match(/\/d\/(.*?)\//) || url.match(/id=([^&]+)/);
-    return (match && match[1]) ? `https://lh3.googleusercontent.com/d/${match[1]}?authuser=1=w1000-h1000` : url;
+    return (match && match[1]) ? `https://lh3.googleusercontent.com/d/${match[1]}=w1000-h1000` : url;
 };
 
 window.parseExplain = function (explainRaw) {

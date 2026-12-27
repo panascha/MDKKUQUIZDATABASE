@@ -62,7 +62,6 @@ async function uploadImagesInBatches(items, qId, routeHints, onProgress) {
         const res = await sendWithRetry({
             action: 'uploadImagesBatch',
             username: currentUser.username,
-            adminPass: adminPass,
             images: chunk.map(it => ({
                 base64: it.base64,
                 questionId: qId,
@@ -374,7 +373,7 @@ async function saveQuestionChanges() {
 
             const finalRes = await sendWithRetry({
                 action: 'editQuestion',
-                username: currentUser.username, adminPass: adminPass,
+                username: currentUser.username,
                 data: savePayload
             });
 
@@ -748,7 +747,6 @@ function removeChoiceImage(rowId) {
             sendWithRetry({
                 action: 'deleteImage',
                 username: currentUser.username,
-                adminPass: adminPass,
                 data: { url: imgData.data, currentQid: qId }
             });
         }
@@ -777,7 +775,6 @@ function removeChoiceMedia(rowId) {
             sendWithRetry({
                 action: 'deleteImage',
                 username: currentUser.username,
-                adminPass: adminPass,
                 data: { url: urlToRemove, currentQid: qId }
             });
         }
@@ -975,7 +972,6 @@ function removeCurrentImageFromGallery() {
                     sendWithRetry({
                         action: 'deleteImage',
                         username: currentUser.username,
-                        adminPass: adminPass,
                         data: { url: urlToRemove, currentQid: qId }
                     });
 
@@ -1232,7 +1228,6 @@ async function handleFileUpload(input, type) {
                 const res = await sendWithRetry({
                     action: 'uploadImage',
                     username: currentUser.username,
-                    adminPass: adminPass,
                     data: Object.assign(
                         { base64: base64, questionId: qId, type: type },
                         getUploadRouteHints(JSON.parse($('#edit-category-hidden').val() || "[]"))
@@ -1318,7 +1313,7 @@ async function promptRestoreImage() {
 
         try {
             $('#loading-overlay').fadeIn(200).css('display', 'flex').find('h5').text('กำลังกู้คืนไฟล์...');
-            const res = await sendWithRetry({ action: 'restoreImage', username: currentUser.username, adminPass: adminPass, data: { url: url } });
+            const res = await sendWithRetry({ action: 'restoreImage', username: currentUser.username, data: { url: url } });
 
             if (res.result === 'success') {
                 if ($('#editQuestionModal').hasClass('show')) {
@@ -1385,7 +1380,6 @@ async function handleImageTrash(url) {
                 const res = await sendWithRetry({
                     action: 'deleteImage',
                     username: currentUser.username,
-                    adminPass: adminPass,
                     data: { url: url }
                 });
 
@@ -1510,8 +1504,7 @@ async function askAIExpert() {
             prompt: prompt,
             provider: 'Gemini',
             images: imageUrls,
-            username: currentUser.username, // ส่งเพื่อเช็คสิทธิ์แอดมิน
-            adminPass: adminPass
+            username: currentUser.username
         }, 2); // 2 attempts: echo 404 ชั่วคราวของ Google retry เองได้ (เหมือน askMultiAIForEditModal)
 
         if (res.result === 'success') {
@@ -1699,7 +1692,6 @@ function removeCurrentExplainMediaFromGallery() {
                 sendWithRetry({
                     action: 'deleteImage',
                     username: currentUser.username,
-                    adminPass: adminPass,
                     data: { url: urlToRemove, currentQid: qId }
                 });
 
@@ -1869,7 +1861,6 @@ async function askMultiAIForEditModal() {
             action: 'verifyQuestionBatch',
             questions: [qData],
             username: currentUser.username,
-            adminPass: adminPass,
             sessionToken: (typeof sessionToken === 'string' && sessionToken) || undefined,
             models: getDbVerifyPicks() || undefined
         }, 2);

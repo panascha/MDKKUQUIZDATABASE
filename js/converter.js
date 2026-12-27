@@ -1097,7 +1097,6 @@ async function importConvertedData() {
                             const resJson = await sendWithRetry({
                                 action: 'adminImport',
                                 username: currentUser.username,
-                                adminPass: adminPass,
                                 data: {
                                     sheetName: sheet.key,
                                     data: dataToImport
@@ -1861,8 +1860,8 @@ async function startPDFConversion() {
     // Sanity check: raw File and parsed pdf.js doc must be in sync (both set/cleared together in handlePDFFile/resetConverter)
     if (!window._pdfFile) { Swal.fire('error', 'ไม่พบไฟล์ PDF ต้นฉบับ กรุณาโหลดไฟล์ใหม่', 'error'); return; }
     // Phase 1: ใช้ Gemini key กลางผ่าน backend — ต้องล็อกอินก่อน (backend มี auth gate)
-    // รับทั้ง username+adminPass (แบบเดิม) และ Google sessionToken (SSO)
-    if (!(currentUser && (currentUser.username || currentUser.email) && (adminPass || sessionToken))) {
+    // ต้องมี Google sessionToken
+    if (!(currentUser && (currentUser.username || currentUser.email) && sessionToken)) {
         Swal.fire('แจ้งเตือน', 'กรุณาเข้าสู่ระบบก่อนใช้งานตัวแปลง PDF', 'warning');
         return;
     }

@@ -519,7 +519,6 @@ async function sendReportStatusForGroup(group, status, note) {
         const resJson = await sendWithRetry({
             action: 'updateReportStatus',
             username: currentUser.username,
-            adminPass: adminPass,
             user: currentUser.displayName,
             data: Object.assign({ adminNote: note, status: status, done: 'TRUE' }, target),
             metadata: navigator.userAgent
@@ -702,8 +701,7 @@ ${show(suggested)}`;
             prompt: prompt,
             provider: 'Gemini',
             images: images,
-            username: deps.user,
-            adminPass: deps.pass
+            username: deps.user
         }, 1);
         const ans = res && res.answer ? String(res.answer) : '';
         if (!res || res.result !== 'success' || !ans.trim() || ans.includes('⚠️')) {
@@ -717,7 +715,6 @@ ${show(suggested)}`;
     const editRes = await deps.sendWithRetry({
         action: 'editQuestion',
         username: deps.user,
-        adminPass: deps.pass,
         data: {
             id: q.questionId,
             problem: q.problem,
@@ -758,7 +755,7 @@ async function quickApplyReport(gi, di) {
     if (!res.isConfirmed) return;
 
     const note = getReportNote(g) || 'Quick Apply: เปลี่ยนเฉลยเป็น ' + d.suggested;
-    const deps = { sendWithRetry: sendWithRetry, user: currentUser.username, pass: adminPass };
+    const deps = { sendWithRetry: sendWithRetry, user: currentUser.username };
     const $pane = $('#report-detail-pane');
     $pane.css('pointer-events', 'none');
     Swal.fire({

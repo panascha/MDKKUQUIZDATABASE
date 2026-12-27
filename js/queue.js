@@ -20,7 +20,6 @@ async function uploadBatch(items) {
             body: JSON.stringify({
                 action: 'uploadImagesBatch',
                 username: currentUser.username,
-                adminPass: adminPass,
                 sessionToken: (typeof sessionToken === 'string' && sessionToken) || undefined,
                 images: items.map(item => ({
                     base64: item.entry.base64,

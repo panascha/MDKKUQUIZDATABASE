@@ -111,7 +111,6 @@ async function updateUserProfile() {
             const res = await sendWithRetry({
                 action: 'updateAdminProfile',
                 username: currentUser.username, // backend ตรวจว่าเป็นเจ้าของโปรไฟล์ (sessionToken แนบอัตโนมัติ; คู่นี้ใช้กับล็อกอินแบบรหัสผ่าน)
-                adminPass: adminPass,
                 targetUsername: targetUsername,
                 updateData: updateData
             });
@@ -238,53 +237,7 @@ function previewEditAvatar(input) {
         }
     }
 
-async function performLogin() {
-        const username = $('#login-username').val();
-        const password = $('#login-password').val();
-
-        if (!username || !password) return;
-
-        $('#loading-overlay').css('display', 'flex');
-        try {
-            const data = await sendWithRetry({
-                action: 'checkAuth',
-                username: username,
-                password: password
-            });
-
-            if (data.result === 'success') {
-                currentUser = data.user;
-                isAdmin = true;
-                adminPass = password; // Store for session actions
-                sessionToken = ''; // ล็อกอินแบบรหัสผ่าน — เลิกใช้ Google token เดิม (กัน token ตายไปทับ adminPass)
-
-                localStorage.setItem('mdkku_admin_user', JSON.stringify(currentUser));
-                localStorage.setItem('mdkku_admin_pass', adminPass);
-
-                updateAuthUI(true);
-                $('#loginModal').modal('hide');
-                Swal.fire({
-                    icon: 'success',
-                    title: 'Welcome, ' + currentUser.displayName,
-                    text: 'Role: ' + currentUser.role,
-                    timer: 1500,
-                    showConfirmButton: false
-                });
-                fetchData();
-            } else {
-                Swal.fire('Login Failed', data.message, 'error');
-            }
-        } catch (e) {
-            Swal.fire('Error', e.message, 'error');
-        } finally {
-            $('#loading-overlay').hide();
-        }
-    }
-
 function logoutAdmin() {
-
-        localStorage.removeItem('mdkku_admin_user');
-        localStorage.removeItem('mdkku_admin_pass');
         // Google SSO: เพิกถอน session ร่วม — มีผลกับหน้า MDKKUQUIZ ด้วย (บัญชีเดียวกัน)
         const tokenToDelete = sessionToken;
         if (tokenToDelete) {
@@ -294,7 +247,6 @@ function logoutAdmin() {
         }
         sessionToken = '';
         isAdmin = false;
-        adminPass = '';
         currentUser = { displayName: 'Guest', avatar: '', username: '', role: '' };
         updateAuthUI(false);
         showSection('dashboard');

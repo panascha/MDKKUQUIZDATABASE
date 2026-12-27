@@ -176,12 +176,12 @@ async function renderAiModelsPanel() {
     }
 }
 
-// POST เดียว ไม่ retry (setModelRpd refill _Remaining — retry จะ refill ซ้ำ) — auth triple เหมือน runBatchAction
+// POST เดียว ไม่ retry (setModelRpd refill _Remaining — retry จะ refill ซ้ำ) — แนบ sessionToken เองเหมือน runBatchAction
 // ข้อความ error 'forbidden' ต้องแยกจาก session_expired/token_expired: fetch ตรงนี้ไม่ผ่าน sendWithRetry จึงไม่ logout
 async function postSetModelRpd(model, fields) {
     const payload = Object.assign({
         action: 'setModelRpd', model: model,
-        username: currentUser.username, adminPass: adminPass,
+        username: currentUser.username,
         sessionToken: (typeof sessionToken === 'string' && sessionToken) || undefined
     }, fields);
     const resp = await fetch(APPSCRIPT_URL, {

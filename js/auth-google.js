@@ -7,11 +7,10 @@
 let _gsiReady = false;
 let _gsiInitTries = 0;
 
-// ตั้งสถานะ session จากผล Google login / resume — token เป็นตัวยืนยันสิทธิ์แทน adminPass
+// ตั้งสถานะ session จากผล Google login / resume — token เป็นตัวยืนยันสิทธิ์
 function applyGoogleSessionDb(user, token) {
     currentUser = user;
     sessionToken = token;
-    adminPass = '';
     isAdmin = !!(user && user.role && user.role !== 'Student');
     updateAuthUI(true);
 }
@@ -180,7 +179,7 @@ function ensureGsiInitDb() {
 }
 
 $(function () {
-    // resume ไม่ต้องรอ GIS โหลด — ใช้ token ที่มีอยู่ได้ทันที (ทับ session แบบ username/password เดิมถ้าสำเร็จ)
+    // resume ไม่ต้องรอ GIS โหลด — ใช้ token ที่มีอยู่ได้ทันที
     resumeSharedGoogleSession().then(() => {
         // resume สำเร็จแล้ว (sessionToken ถูกตั้งใน applyGoogleSessionDb) → ไม่ต้อง init GSI ทันที
         // GSI iframe (ทั้ง initialize + renderButton) เป็นที่มาของ COOP warning ใน console แม้ไม่มีการเรียก prompt()

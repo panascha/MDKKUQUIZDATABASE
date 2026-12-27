@@ -236,7 +236,6 @@ async function convertBatchViaGAS(prompt, payloadExtra, label) {
     const authFields = {
         clientId: getConverterClientId(),
         username: (typeof currentUser === 'object' && currentUser.username) || '',
-        adminPass: (typeof adminPass === 'string' && adminPass) || '',
         sessionToken: (typeof sessionToken === 'string' && sessionToken) || ''
     };
     const body = Object.assign({

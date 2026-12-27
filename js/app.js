@@ -3,21 +3,9 @@
 // ─────────────────────────────────────────────────────
 
 $(document).ready(function () {
-        const savedUser = localStorage.getItem('mdkku_admin_user');
-        const savedPass = localStorage.getItem('mdkku_admin_pass');
-
-        if (savedUser && savedPass) {
-            try {
-                currentUser = JSON.parse(savedUser);
-                adminPass = savedPass;
-                isAdmin = true;
-                updateAuthUI(true);
-                console.log("🔐 Session restored for: " + currentUser.username);
-            } catch (e) {
-                localStorage.removeItem('mdkku_admin_user');
-                localStorage.removeItem('mdkku_admin_pass');
-            }
-        }
+        // ล้างรหัสผ่านที่ระบบล็อกอินแบบเก่าเคยเก็บไว้ (เลิกใช้แล้ว — เหลือ Google SSO ทางเดียว)
+        localStorage.removeItem('mdkku_admin_user');
+        localStorage.removeItem('mdkku_admin_pass');
 
         const lastSection = localStorage.getItem('mdkku_manager_last_section') || 'dashboard';
         showSection(lastSection);
@@ -512,10 +500,10 @@ $('#cancel-report, #btn-close-vote-modal').on('click', function () {
 let _resolveInitialSync;
 const initialSyncReady = new Promise(resolve => { _resolveInitialSync = resolve; });
 
-// auth ได้สองแบบ: username+adminPass (แบบเดิม) หรือ Google sessionToken (แอดมิน whitelist —
-// token แนบอัตโนมัติใน sendWithRetry). ใช้ทั้งใน initApp, fetchData และ syncData จึงต้องเป็นตัวเดียวกัน
+// แอดมินที่ล็อกอิน Google แล้ว (sessionToken แนบอัตโนมัติใน sendWithRetry).
+// ใช้ทั้งใน initApp, fetchData และ syncData จึงต้องเป็นตัวเดียวกัน
 function hasAdminAuth() {
-    return !!(currentUser && (currentUser.username || currentUser.email) && (adminPass || (isAdmin && sessionToken)));
+    return !!(currentUser && (currentUser.username || currentUser.email) && isAdmin && sessionToken);
 }
 
 // Hydrate from IndexedDB + paint (no network) — instant first-paint before auth/sync
@@ -544,9 +532,9 @@ async function fetchData(forceRefresh = false, isAutoPoll = false) {
         finalizeDataLoading();
     }
 
-    // ยังไม่ล็อกอิน: ไม่ยิง getAllData 26MB (GAS ตอบไม่ทัน → 404 ที่ 45-90s ทุกครั้ง) — โชว์ cache เดิม (ถ้ามี) แล้วให้ล็อกอิน
+    // ยังไม่ล็อกอิน: getAllData ต้องมี session แอดมิน — โชว์ cache เดิม (ถ้ามี) แล้วให้ล็อกอิน
     // หลังล็อกอิน auth-google.js / ui.js เรียก fetchData() ซ้ำเอง ซึ่งจะไปทาง Supabase
-    if (USE_SUPABASE_QUESTIONS && !hasAdminAuth()) {
+    if (!hasAdminAuth()) {
         isFetching = false;
         $('#loading-overlay').hide();
         if (!isAutoPoll) {
@@ -647,8 +635,7 @@ async function fetchDeveloperSlice(action, field, extra) {
     try {
         const res = await sendWithRetry(Object.assign({
             action: action,
-            username: currentUser.username,
-            adminPass: adminPass
+            username: currentUser.username
         }, extra));
         if (!res || res.result !== 'success' || !Array.isArray(res[field])) return false;
         globalData[field] = res[field];
@@ -659,12 +646,13 @@ async function fetchDeveloperSlice(action, field, extra) {
     }
 }
 
-// เส้นทางเดิม: getAllData ก้อนเดียวผูกตรวจเช็คเวอร์ชัน (GET, ไม่ต้อง auth)
+// เส้นทางเดิม: getAllData ก้อนเดียวผูกตรวจเช็คเวอร์ชัน (POST, ต้องมี session แอดมิน)
 // คืน null = ไม่มีอะไรให้เขียนทับ (NOT_MODIFIED หรือ error)
 async function loadFullFromGAS(forceRefresh, localData, localVer, isAutoPoll) {
     // --- ตรรกะบีบอัด Round-trip: เรียกข้อมูลชุดเดียวแบบผูกตรวจเช็คเวอร์ชัน (ลดเวลาโหลดลง 50%) ---
-    const urlBuilder = () => `${APPSCRIPT_URL}?action=getAllData${(!forceRefresh && localData && localVer) ? `&clientVer=${localVer}` : ''}&_=${Date.now()}`;
-    const resJson = await fetchGAS(urlBuilder);
+    const payload = { action: 'getAllData' };
+    if (!forceRefresh && localData && localVer) payload.clientVer = localVer;
+    const resJson = await sendWithRetry(payload);
 
     // --- กรณีที่ 1: เวอร์ชันตรงกัน (เซิร์ฟเวอร์ดีด NOT_MODIFIED ทันทีโดยไม่ประมวลผลต่อ) ---
     if (resJson.status === 'NOT_MODIFIED') {
@@ -892,10 +880,9 @@ async function syncData(allowFullReload = true) {
         localVer = await getCacheDB('global_admin_ver');
         lastSyncTs = await getCacheDB('global_admin_sync_ts');
     } catch (e) { isFetching = false; throw e; } // IndexedDB พัง — ห้ามค้าง isFetching=true
-    // auth ได้สองแบบ: username+adminPass (แบบเดิม) หรือ Google sessionToken (แอดมิน whitelist — token แนบอัตโนมัติใน sendWithRetry)
     const hasAuth = hasAdminAuth();
 
-    // ไม่มี local copy / ไม่มีจุดอ้างอิงเวลา / ยังไม่ล็อกอิน → เส้นทาง getAllData เดิม (version-gated GET)
+    // ไม่มี local copy / ไม่มีจุดอ้างอิงเวลา / ยังไม่ล็อกอิน → เส้นทาง getAllData เดิม (version-gated)
     if (!globalData.questions.length || !localVer || !lastSyncTs || !hasAuth) {
         isFetching = false;
         if (!allowFullReload) {
@@ -925,7 +912,6 @@ async function syncData(allowFullReload = true) {
         const resJson = await sendWithRetry({
             action: 'getAdminSync',
             username: currentUser.username,
-            adminPass: adminPass,
             clientVer: localVer,
             since: lastSyncTs,
             // questions มาจาก Supabase ⇒ delta ของ GAS ถูกทิ้งอยู่แล้ว — บอก backend ไม่ต้องสแกน Logs/Questions

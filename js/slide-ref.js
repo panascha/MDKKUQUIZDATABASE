@@ -144,7 +144,7 @@ async function loadKBPages(subject, force = false) {
     }
     const res = await sendWithRetry({
         action: 'getKBPages', subject,
-        username: currentUser.username, adminPass: adminPass
+        username: currentUser.username
     }, 2);
     if (!res || res.result !== 'success') throw new Error((res && res.message) || 'getKBPages ล้มเหลว');
     const data = { ts: Date.now(), pages: res.pages || [], meta: res.meta || {} };
@@ -412,7 +412,7 @@ async function applySlideRegenerate(pages) {
     try {
         const nres = await sendWithRetry({
             action: 'getKBPageNotes', pageIds: pages.map(p => p.pageId),
-            username: currentUser.username, adminPass: adminPass
+            username: currentUser.username
         }, 2);
         if (!nres || nres.result !== 'success') throw new Error((nres && nres.message) || 'getKBPageNotes ล้มเหลว');
         const notesById = {};
@@ -421,7 +421,7 @@ async function applySlideRegenerate(pages) {
         const res = await sendWithRetry({
             action: 'askAIExpert', provider: 'Gemini',
             prompt: buildSlideRegenPrompt(q, pages, notesById),
-            username: currentUser.username, adminPass: adminPass
+            username: currentUser.username
         }, 1);
         if (!res || res.result !== 'success') throw new Error((res && res.message) || 'AI ไม่สามารถประมวลผลได้');
         if (res.quota) $('#ai-quota-badge').html(`<i class="fas fa-bolt text-warning"></i> AI Quota: ${res.quota}`).fadeIn();
@@ -538,7 +538,7 @@ async function slideAutoPilot() {
 
         const nres = await sendWithRetry({
             action: 'getKBPageNotes', pageIds: cands.map(p => p.pageId),
-            username: currentUser.username, adminPass: adminPass
+            username: currentUser.username
         }, 2);
         if (!nres || nres.result !== 'success') throw new Error((nres && nres.message) || 'getKBPageNotes ล้มเหลว');
         const notesById = {};
@@ -547,7 +547,7 @@ async function slideAutoPilot() {
         const res = await sendWithRetry({
             action: 'askAIExpert', provider: 'Gemini',
             prompt: buildSlideAutoPrompt(q, cands, notesById),
-            username: currentUser.username, adminPass: adminPass
+            username: currentUser.username
         }, 1);
         if (!res || res.result !== 'success') throw new Error((res && res.message) || 'AI ไม่สามารถประมวลผลได้');
         if (res.quota) $('#ai-quota-badge').html(`<i class="fas fa-bolt text-warning"></i> AI Quota: ${res.quota}`).fadeIn();

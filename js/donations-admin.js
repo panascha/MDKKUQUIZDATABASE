@@ -40,8 +40,7 @@ async function loadDonationsSection() {
     try {
         const res = await sendWithRetry({
             action: 'getDonations',
-            username: currentUser.username,
-            adminPass: adminPass
+            username: currentUser.username
         });
         if (!res || res.result !== 'success') throw new Error((res && res.message) || 'unknown');
         _donationsCache = res.donations || [];
@@ -119,7 +118,7 @@ function renderDonations() {
 }
 
 async function updateDonationStatusUI(rowIndex, status, note) {
-    const payload = { action: 'updateDonationStatus', rowIndex: rowIndex, status: status, username: currentUser.username, adminPass: adminPass };
+    const payload = { action: 'updateDonationStatus', rowIndex: rowIndex, status: status, username: currentUser.username };
     if (note) payload.note = note;
     try {
         const res = await sendWithRetry(payload);

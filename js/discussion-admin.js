@@ -14,8 +14,7 @@ async function loadDiscussionSection() {
     try {
         const res = await sendWithRetry({
             action: 'getDiscussionAdmin',
-            username: currentUser.username,
-            adminPass: adminPass
+            username: currentUser.username
         });
         if (!res || res.result !== 'success') throw new Error((res && res.message) || 'unknown');
         renderDiscussionRows(res.discussion || []);
@@ -59,7 +58,7 @@ function renderDiscussionRows(rows) {
 }
 
 async function deleteDiscussionCommentUI(qid, timestamp) {
-    const payload = { action: 'deleteComment', qid: qid, timestamp: timestamp, username: currentUser.username, adminPass: adminPass };
+    const payload = { action: 'deleteComment', qid: qid, timestamp: timestamp, username: currentUser.username };
     try {
         const res = await sendWithRetry(payload);
         if (!res || res.result !== 'success') throw new Error((res && res.message) || 'unknown');
@@ -71,7 +70,7 @@ async function deleteDiscussionCommentUI(qid, timestamp) {
 
 async function setDiscussionStatusUI(qid, timestamp, currentStatus) {
     const newStatus = currentStatus === 'pinned' ? 'visible' : 'pinned';
-    const payload = { action: 'setCommentStatus', qid: qid, timestamp: timestamp, newStatus: newStatus, username: currentUser.username, adminPass: adminPass };
+    const payload = { action: 'setCommentStatus', qid: qid, timestamp: timestamp, newStatus: newStatus, username: currentUser.username };
     try {
         const res = await sendWithRetry(payload);
         if (!res || res.result !== 'success') throw new Error((res && res.message) || 'unknown');

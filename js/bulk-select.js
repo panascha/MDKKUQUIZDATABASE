@@ -56,7 +56,7 @@ async function sendBulkChunks(action, items, extra, chunkSize, onProgress, conti
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                 body: JSON.stringify({
                     action: action,
-                    username: currentUser.username, adminPass: adminPass,
+                    username: currentUser.username,
                     sessionToken: (typeof sessionToken === 'string' && sessionToken) || undefined,
                     data: Object.assign({}, rest, { [itemsKey]: chunk })
                 })

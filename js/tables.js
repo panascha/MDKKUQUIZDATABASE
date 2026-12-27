@@ -442,7 +442,6 @@ async function loadOlderLogs() {
             const res = await sendWithRetry({
                 action: 'getLogsPage',
                 username: currentUser.username,
-                adminPass: adminPass,
                 offset: (globalData.logs || []).length,
                 limit: LOG_PAGE_SIZE
             });

@@ -65,11 +65,11 @@ async function fetchGAS(buildUrl, retries = 3) {
 // action อ่าน/AI ที่ยิงซ้ำได้ปลอดภัย — เท่านั้นที่ได้ retry หลัง 404 ช้าครั้งแรก (default-deny: ห้ามเพิ่ม action เขียนที่นี่)
 const SAFE_SLOW404_RETRY_ACTIONS = new Set([
     'askAIExpert', 'verifyQuestionBatch',
-    'getAdminSync', 'getKBPages', 'getKBPageNotes', 'getFeedback',
+    'getAdminSync', 'getAllData', 'getKBPages', 'getKBPageNotes', 'getFeedback',
     'getReviewsAdmin', 'getDonations', 'getDiscussionAdmin', 'getLogsPage'
 ]);
 
-// Google SSO: แนบ sessionToken อัตโนมัติทุก request — backend ตรวจ sessionToken ก่อน username+adminPass เสมอ
+// Google SSO: แนบ sessionToken อัตโนมัติทุก request — backend ยืนยันตัวตนจาก sessionToken เท่านั้น
 async function sendWithRetry(payload, retries = 3, signal = null) {
     if (typeof sessionToken === 'string' && sessionToken && payload && !payload.sessionToken) {
         payload.sessionToken = sessionToken;
@@ -208,7 +208,6 @@ async function sendAdminAction(actionName, dataObj, skipReload = false, skipTabl
             const payload = {
                 action: actionName,
                 username: currentUser.username,
-                adminPass: adminPass,
                 user: currentUser.displayName,
                 data: dataObj,
                 metadata: navigator.userAgent
