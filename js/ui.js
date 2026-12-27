@@ -357,6 +357,8 @@ function showSection(sectionId) {
             } else if (sectionId === 'ai-models') {
                 renderAiModelsPanel();
             }
+        } else if (sectionId === 'report-inbox') {
+            renderReportListIfStale(); // sync ที่จบตอนอยู่หน้าอื่นไม่วาดรายการนี้ — วาดตอนเปิดหน้า
         } else if (sectionId === 'announcements') {
             renderAnnouncementsList();
         } else if (sectionId === 'structure') {

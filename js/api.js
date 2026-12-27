@@ -255,7 +255,7 @@ async function sendAdminAction(actionName, dataObj, skipReload = false, skipTabl
 // ─────────────────────────────────────────────────────
 // SUPABASE READ LAYER — Phase 1, slice `questions` เท่านั้น
 //
-// slice เล็ก structure/category/report/votes/announcements อ่านจาก Supabase ในโหลดแรกด้วย (fetchSupabaseAdminSlices)
+// slice เล็ก structure/category/votes/announcements อ่านจาก Supabase ในโหลดแรกด้วย (fetchSupabaseAdminSlices)
 // แต่ Postgres ตามหลังชีท ⇒ GAS getAdminSync ยัง reconcile เบื้องหลัง (syncData) เป็นตัวจริง
 // logs/admins ยังอยู่บน GAS — และ `admins` ต้องอยู่บน GAS ตลอดไป (§2 ชั้น "never")
 //
@@ -346,16 +346,16 @@ async function fetchSupabaseQuestionsFull() {
 }
 
 // slice เล็กของแดชบอร์ด: ชื่อคอลัมน์ = header ชีท (PascalCase) — consumer อ่านดิบ ห้าม remap
+// ไม่มี reports: anon key อ่านได้ทุกคน ⇒ รายงาน + โน้ตแอดมินมาทาง getAdminSync (ต้องมี session) เท่านั้น
 // Status=eq.live ตัดหมวด auto_created (ไม่มีแถวในชีท Category); order ต้อง unique ให้ offset เดินได้
 async function fetchSupabaseAdminSlices() {
     const r = await Promise.all([
         sbFetchPaged('v_structure?select=*&order=SheetOrder,SubjectID,AccordionGroup'),
         sbFetchPaged('v_categories?select=*&Status=eq.live&order=SheetOrder,CategoryID'),
         sbFetchPaged('v_announcements?select=*&order=Id'),
-        sbFetchPaged('v_reports?select=*&order=id'),
         sbFetchPaged('v_votes?select=*&order=id')
     ]);
-    return { structure: r[0], category: r[1], announcements: r[2], report: r[3], votes: r[4] };
+    return { structure: r[0], category: r[1], announcements: r[2], votes: r[3] };
 }
 
 // delta ตั้งแต่ cursor — ใช้ v_questions_delta เพราะ view นี้ "ไม่กรอง" แถวที่ถูกลบอ่อน (D16)

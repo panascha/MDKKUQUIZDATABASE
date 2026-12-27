@@ -545,7 +545,7 @@ async function fetchData(forceRefresh = false, isAutoPoll = false) {
 
     let reconcile = false;
     try {
-        // questions + slice เล็ก (structure/category/report/votes/announcements) มาจาก Supabase ทั้งหมด
+        // questions + slice เล็ก (structure/category/votes/announcements) มาจาก Supabase; report มาจาก GAS
         // GAS getAdminSync reconcile เบื้องหลังหลังโหลด (ดู finally) — GAS คือตัวจริง Postgres อาจตามหลังชีท
         // เงื่อนไข hasAdminAuth() ไม่ใช่เรื่อง security แต่เป็นเรื่อง egress: ถ้าปล่อยให้ผู้ที่ยังไม่ล็อกอินมาทางนี้
         // แล้วตกไป getAllData 26MB + Supabase 27.7MB ในโหลดเดียว แย่กว่าเส้นทางเดิมสองเท่า
@@ -748,7 +748,9 @@ async function loadFullFromSupabase(isAutoPoll) {
         reconcileWithGAS: true,
         newData: {
             questions: rows,
-            report: slices.report, structure: slices.structure, category: slices.category,
+            report: globalData.report || [],    // ของเดิมไปก่อน — syncData เติมจาก GAS ใน ~1.5 วิ
+            reportPending: !(globalData.report || []).length, // ยังไม่เคยได้จาก GAS: ห้ามขึ้นว่า "ไม่มีรายงาน"
+            structure: slices.structure, category: slices.category,
             votes: slices.votes, announcements: slices.announcements,
             logs: keepDevSlice(null, 'logs'), admins: keepDevSlice(null, 'admins')
         }
@@ -1122,12 +1124,13 @@ function updateDashboard() {
         // 1. อัปเดตตัวเลข Stats
         $('#stat-total-q').text(globalData.questions ? globalData.questions.length : "0");
         const pendingCount = (globalData.report || []).filter(r => window.isPendingReport(r)).length;
-        $('#stat-pending-q').text(pendingCount);
+        const reportPending = !!globalData.reportPending; // รอ getAdminSync รอบแรก
+        $('#stat-pending-q').text(reportPending ? '...' : pendingCount);
 
         // อัปเดต Badge ที่ Sidebar ด้วย
         $('#sidebar-report-count').text(pendingCount).toggle(pendingCount > 0);
 
-        $('#stat-resolved-q').text((globalData.report || []).filter(r => !window.isPendingReport(r)).length);
+        $('#stat-resolved-q').text(reportPending ? '...' : (globalData.report || []).filter(r => !window.isPendingReport(r)).length);
         const requireImgCount = (globalData.questions || []).filter(q =>
             (q.img && q.img.toLowerCase().includes("require_img")) ||
             (q.choices && q.choices.toLowerCase().includes("require_img"))
@@ -1142,7 +1145,8 @@ function updateDashboard() {
 
         let html = '';
         if (recentReports.length === 0) {
-            html = '<tr><td colspan="5" class="text-center text-muted py-5">ยังไม่มีประวัติการแจ้งปัญหา</td></tr>';
+            html = '<tr><td colspan="5" class="text-center text-muted py-5">' +
+                (reportPending ? 'กำลังโหลดรายงาน...' : 'ยังไม่มีประวัติการแจ้งปัญหา') + '</td></tr>';
         } else {
             recentReports.forEach(r => {
                 const dateStr = formatDate(r.Time);

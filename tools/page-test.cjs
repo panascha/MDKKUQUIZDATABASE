@@ -47,5 +47,9 @@ const evil = '<img src=x onerror=alert(1)>', $ = id => w.document.getElementById
         w.eval('converterStorage').current = sheet; w.eval('converterStorage')[sheet] = [r];
         w.renderPreview(); assert.strictEqual(w.document.querySelectorAll('.conv-card').length, 1, sheet); assert(!live($('cardsBody')), sheet);
     }
+    // รายงาน + โน้ตแอดมินต้องไม่ถูกขอด้วย anon key (มาทาง getAdminSync ที่ต้องมี session เท่านั้น)
+    const asked = []; w.sbFetchPaged = async p => { asked.push(p.split('?')[0]); return [p.split('?')[0]]; };
+    w.eval(fn('api.js', 'fetchSupabaseAdminSlices')); const slices = await w.fetchSupabaseAdminSlices();
+    assert(!asked.includes('v_reports')); assert(!('report' in slices)); assert.strictEqual(slices.votes[0], 'v_votes');
     console.log('page-test: ok');
 })().catch(e => { console.error(e); process.exit(1); });

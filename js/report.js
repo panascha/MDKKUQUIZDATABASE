@@ -135,7 +135,15 @@ function setReportNote(i, v) {
     if (g) reportNotes.set(g.key, v);
 }
 
+// วาดเมื่อ sync เปลี่ยน array รายงานแล้วเท่านั้น: วาดซ้ำทุกครั้งที่เปิดหน้าจะล้างช่องที่ติ๊กไว้
+// และเลื่อน data-gi ระหว่างที่ Reject ยังรอ server ⇒ การ์ดผิดใบหายจากจอ
+let reportListSource = null;
+function renderReportListIfStale() {
+    if (reportListSource !== globalData.report) renderReportList();
+}
+
 function renderReportList() {
+        reportListSource = globalData.report;
         const container = $('#report-list-container');
         container.empty();
         reportCopySource = [];
@@ -161,7 +169,9 @@ function renderReportList() {
         console.log(`Rendering ${filteredReports.length} reports (Filtered by subject: ${filterSubj || 'None'})`);
 
         if (filteredReports.length === 0) {
-            container.html('<div class="text-center text-muted py-5"><i class="fas fa-check-circle fa-3x text-success mb-3"></i><br>ไม่มีรายการแจ้งปัญหาใหม่</div>');
+            container.html(globalData.reportPending
+                ? '<div class="text-center text-muted py-5"><i class="fas fa-spinner fa-spin fa-3x mb-3"></i><br>กำลังโหลดรายงาน...</div>'
+                : '<div class="text-center text-muted py-5"><i class="fas fa-check-circle fa-3x text-success mb-3"></i><br>ไม่มีรายการแจ้งปัญหาใหม่</div>');
             updateReportTabCounts();
             updateReportBatchUI();
             return;

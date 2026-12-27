@@ -31,6 +31,7 @@ window.globalData = {
         structure: [],
         category: [],
         report: [],
+        reportPending: true, // ยังไม่ได้รายงานจาก GAS — หายไปเมื่อ sync แรกแทน globalData ทั้งก้อน
         votes: [],
         logs: [],
         announcements: []
