@@ -232,4 +232,9 @@
         overflow-x: hidden;
     }
 }
-        }
+
+/* iOS ซูมหน้าเองเมื่อแตะช่องที่ตัวอักษรเล็กกว่า 16px */
+@media (max-width: 767.98px) {
+    .form-control, .form-control-sm, .form-select, .form-select-sm,
+    .input-group-sm > .form-control, .extra-prompt-area textarea { font-size: 16px; }
+}

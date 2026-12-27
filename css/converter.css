@@ -42,6 +42,9 @@
             font-weight: bold;
             color: #555;
             font-size: 0.9rem;
+            font-family: inherit;
+            background: none;
+            border: 0;
         }
 
         .tab.active {

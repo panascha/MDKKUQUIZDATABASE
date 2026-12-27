@@ -115,6 +115,13 @@ $(document).ready(function () {
     // ---------------------------------------------------------
     const $dropzone = $('#main-image-upload-zone');
 
+    // กล่องอัปโหลด/ป้ายที่กดได้แต่ไม่ใช่ <button> : ให้ Enter และ Space กดได้เหมือนปุ่ม
+    $(document).on('keydown', '[role="button"][tabindex="0"]:not(button, a)', function (e) {
+        if (e.target !== this || (e.key !== 'Enter' && e.key !== ' ')) return;
+        e.preventDefault();
+        this.click();
+    });
+
     $dropzone.on('dragover', function (e) {
         e.preventDefault();
         e.stopPropagation();

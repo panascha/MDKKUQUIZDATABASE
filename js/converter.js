@@ -208,8 +208,11 @@ function applySelectionValue(newValue) {
 
 function switchTab(sheet) {
             converterStorage.current = sheet;
-            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-            document.getElementById('tab-' + sheet).classList.add('active');
+            document.querySelectorAll('.tab').forEach(t => {
+                const on = t.id === 'tab-' + sheet;
+                t.classList.toggle('active', on);
+                t.setAttribute('aria-pressed', String(on));
+            });
 
             // รีเซ็ตปุ่มคัดกรองให้กลับมา "แสดงทั้งหมด"
             $('#converter-filter-bar .btn').removeClass('active');

@@ -244,7 +244,7 @@
                                     <i class="fas fa-image"></i>
                                 </div>
                                 <div class="small fw-bold text-muted">รอรูปภาพ</div>
-                                <div class="h3 mb-0 fw-bold text-warning" id="stat-require-img">...</div>
+                                <div class="h3 mb-0 fw-bold text-warning-emphasis" id="stat-require-img">...</div>
                             </div>
                         </div>
                     </div>
@@ -274,7 +274,7 @@
                             </div>
                             <div class="input-group input-group-sm" style="max-width: 260px;">
                                 <span class="input-group-text bg-white"><i class="fas fa-search"></i></span>
-                                <input type="text" id="prior-audit-search" class="form-control" placeholder="ค้นหารหัส/ชื่อวิชา..." oninput="setPriorAuditSearch(this.value)">
+                                <input type="text" id="prior-audit-search" aria-label="ค้นหารหัสหรือชื่อวิชา" class="form-control" placeholder="ค้นหารหัส/ชื่อวิชา..." oninput="setPriorAuditSearch(this.value)">
                             </div>
                         </div>
 
@@ -336,7 +336,7 @@
                         <div class="row mb-3 align-items-end">
                             <!-- Select Subject -->
                             <div class="col-md-4 col-sm-5 mb-2 mb-md-0">
-                                <label class="small fw-bold mb-1 text-muted">วิชา (Subject):</label>
+                                <label class="small fw-bold mb-1 text-muted" for="search-subject-filter">วิชา (Subject):</label>
                                 <select class="form-select form-select-sm" id="search-subject-filter">
                                     <option value="">All Subjects</option>
                                 </select>
@@ -344,7 +344,7 @@
 
                             <!-- Select Category -->
                             <div class="col-md-4 col-sm-5 mb-2 mb-md-0">
-                                <label class="small fw-bold mb-1 text-muted">หัวข้อ (Category):</label>
+                                <label class="small fw-bold mb-1 text-muted" for="search-category-filter">หัวข้อ (Category):</label>
                                 <select class="form-select form-select-sm" id="search-category-filter">
                                     <option value="">All Categories</option>
                                 </select>
@@ -397,14 +397,14 @@
             <div id="sec-report-inbox" class="content-section hidden">
                 <div class="row mb-3">
                     <div class="col-md-4">
-                        <label class="small fw-bold mb-1">กรองตามรายวิชา:</label>
+                        <label class="small fw-bold mb-1" for="report-subject-filter">กรองตามรายวิชา:</label>
                         <select class="form-select" id="report-subject-filter" onchange="renderReportList()">
                             <option value="">All Subjects</option>
                             <!-- Options populated by JS -->
                         </select>
                     </div>
                     <div class="col-md-4">
-                        <label class="small fw-bold mb-1">ค้นหา (QuestionID / โจทย์):</label>
+                        <label class="small fw-bold mb-1" for="report-search-input">ค้นหา (QuestionID / โจทย์):</label>
                         <input type="search" class="form-control" id="report-search-input"
                             placeholder="พิมพ์เพื่อกรอง..." oninput="onReportSearchInput()">
                     </div>
@@ -494,12 +494,12 @@
                         <!-- Filters -->
                         <div class="row mb-3">
                             <div class="col-md-3">
-                                <select class="form-select" id="db-subject-filter">
+                                <select class="form-select" id="db-subject-filter" aria-label="กรองตามวิชา">
                                     <option value="">All Subjects</option>
                                 </select>
                             </div>
                             <div class="col-md-3">
-                                <select class="form-select" id="db-category-filter">
+                                <select class="form-select" id="db-category-filter" aria-label="กรองตามหัวข้อ">
                                     <option value="">All Categories</option>
                                 </select>
                             </div>
@@ -513,7 +513,7 @@
                                 </div>
                             </div>
                             <div class="col-md-3">
-                                <select class="form-select" id="db-source-filter">
+                                <select class="form-select" id="db-source-filter" aria-label="กรองตามที่มา">
                                     <option value="">ทุกแหล่งที่มา</option>
                                     <option value="ai">เฉพาะหมวด by AI</option>
                                     <option value="non-ai">ไม่ใช่หมวด by AI</option>
@@ -659,7 +659,7 @@
                             <button type="button" class="chip" data-year="NL">NL</button>
                             <button type="button" class="chip" data-year="123">KKUDQ</button>
                         </div>
-                        <input type="search" id="struct-global-search" class="form-control form-control-sm mb-2" placeholder="ค้นหา วิชา / กลุ่ม / หัวข้อ..." autocomplete="off">
+                        <input type="search" id="struct-global-search" aria-label="ค้นหาวิชา กลุ่ม หรือหัวข้อ" class="form-control form-control-sm mb-2" placeholder="ค้นหา วิชา / กลุ่ม / หัวข้อ..." autocomplete="off">
 
                         <!-- Hidden filter — kept for app.js state management -->
                         <select id="struct-subject-filter" class="d-none" onchange="renderStructureTree(this.value)">
@@ -812,19 +812,19 @@
                     <!-- SHARED: Year→Subject cascade (edit 2) — เขียนค่าลง #yearVal/#subjID/#subjName ที่ pipeline อ่านอยู่ -->
                     <div class="row g-2 mb-2" id="conv-picker-row">
                         <div class="col-md-3">
-                            <label class="small">ชั้นปี (Year)</label>
+                            <label class="small" for="conv-year-select">ชั้นปี (Year)</label>
                             <select id="conv-year-select" class="form-select form-select-sm" onchange="onConvYearChange(this.value)">
                                 <option value="">— เลือกชั้นปี —</option>
                             </select>
                         </div>
                         <div class="col-md-5">
-                            <label class="small">วิชา (Subject)</label>
+                            <label class="small" for="conv-subject-select">วิชา (Subject)</label>
                             <select id="conv-subject-select" class="form-select form-select-sm" disabled onchange="onConvSubjectChange(this.value)">
                                 <option value="">— เลือกชั้นปีก่อน —</option>
                             </select>
                         </div>
                         <div class="col-md-4">
-                            <label class="small">กลุ่มคำย่อ (Group Keywords)</label>
+                            <label class="small" for="groupKeys">กลุ่มคำย่อ (Group Keywords)</label>
                             <input type="text" id="groupKeys" class="form-control form-control-sm"
                                 value="MCQ1,MCQ2,MCQ3,MCQ4,FMT1,FMT2,by AI"
                                 placeholder="เช่น MCQ1,MCQ2,FMT1,FMT2">
@@ -877,7 +877,7 @@
                                 <ol class="conv-howto-list mb-1">
                                     <li>Login ด้วย <b style="color:#C62828;">อีเมล KKU (@kkumail.com หรือ @kku.ac.th)</b> — ล็อกอินครั้งแรกระบบเปิดสิทธิ์ให้อัตโนมัติ</li>
                                     <li>เลือก <b>ชั้นปี</b> → <b>วิชา</b> ให้ตรงกับข้อสอบ (ไม่มีในลิสต์ เลือก "อื่นๆ" แล้วพิมพ์เอง)</li>
-                                    <li>กรอก <b style="color:#EF6C00;">รุ่น/ปีข้อสอบ</b> (เช่น 52) แล้วเลือกกลุ่ม <b>MCQ / FMT / QUIZ / LAB</b> + ครั้งที่ —
+                                    <li>กรอก <b style="color:#B45309;">รุ่น/ปีข้อสอบ</b> (เช่น 52) แล้วเลือกกลุ่ม <b>MCQ / FMT / QUIZ / LAB</b> + ครั้งที่ —
                                         <span class="text-danger">ขั้นนี้สำคัญ ถ้าไม่กรอก ข้อสอบจะไปอยู่ผิดหมวด</span></li>
                                     <li>ลากไฟล์ <b>PDF</b> มาวาง (ไม่เกิน <b>50MB / 80 หน้า</b>) แล้วกดแปลง — AI แยกเป็นข้อสอบอัตโนมัติ</li>
                                     <li><b style="color:#2E7D32;">ตรวจสอบทุกข้อก่อนบันทึก</b>: คำถามครบไม่ซ้ำ • ตัวเลือกครบ • <b>เฉลยถูก</b> • หัวข้อ/หมวดตรง •
@@ -931,7 +931,7 @@
                                     <div id="conv-group-readout" class="small mt-1 d-none"></div>
                                 </div>
 
-                                <div id="pdf-drop-zone" class="pdf-drop-zone"
+                                <div id="pdf-drop-zone" class="pdf-drop-zone" role="button" tabindex="0"
                                      onclick="document.getElementById('pdf-file-input').click()"
                                      ondrop="handlePDFDrop(event)" ondragover="event.preventDefault()">
                                     <i class="fas fa-cloud-upload-alt fa-2x text-muted mb-2"></i>
@@ -950,7 +950,7 @@
                                 <div class="mt-3" id="conv-key-area">
                                     <label class="small text-muted mb-1" for="key-pdf-input">ไฟล์เฉลย [KEY].pdf (ไม่บังคับ)</label>
                                     <input type="file" id="key-pdf-input" accept=".pdf" class="form-control form-control-sm">
-                                    <select id="key-tier-select" class="form-select form-select-sm mt-1">
+                                    <select id="key-tier-select" aria-label="ระดับของไฟล์เฉลย" class="form-select form-select-sm mt-1">
                                         <option value="">-- เลือกระดับเฉลย (ต้องเลือกเมื่อแนบไฟล์เฉลย) --</option>
                                         <option value="faculty">Tier 1: เฉลยทางการโดยอาจารย์ (Formative)</option>
                                         <option value="recall">Tier 2: เฉลยโดยรุ่นพี่ (Recall)</option>
@@ -958,7 +958,7 @@
                                 </div>
 
                                 <div class="mt-3 extra-prompt-area">
-                                    <label class="small text-muted mb-1">คำสั่งเพิ่มเติมสำหรับ Gemini (ไม่บังคับ)</label>
+                                    <label class="small text-muted mb-1" for="extra-prompt">คำสั่งเพิ่มเติมสำหรับ Gemini (ไม่บังคับ)</label>
                                     <textarea id="extra-prompt" class="form-control form-control-sm" rows="2"
                                         placeholder="เช่น: อธิบาย mechanism เพิ่มเติม, ข้อสอบชุดนี้เป็น Formative ปี 2024"></textarea>
                                 </div>
@@ -1109,9 +1109,9 @@
                             </div>
 
                             <div class="tabs">
-                                <div class="tab" id="tab-struct" onclick="switchTab('struct')">1. Structure</div>
-                                <div class="tab" id="tab-category" onclick="switchTab('category')">2. Category</div>
-                                <div class="tab active" id="tab-ques" onclick="switchTab('ques')">3. Questions</div>
+                                <button type="button" class="tab" id="tab-struct" aria-pressed="false" onclick="switchTab('struct')">1. Structure</button>
+                                <button type="button" class="tab" id="tab-category" aria-pressed="false" onclick="switchTab('category')">2. Category</button>
+                                <button type="button" class="tab active" id="tab-ques" aria-pressed="true" onclick="switchTab('ques')">3. Questions</button>
                             </div>
 
                             <div class="d-flex justify-content-between align-items-center mb-2">
@@ -1211,7 +1211,7 @@
                         </div>
                         <div class="modal-body">
                             <div class="mb-3">
-                                <label class="form-label fw-semibold small mb-1">โจทย์ (Problem)</label>
+                                <label class="form-label fw-semibold small mb-1" for="conv-edit-problem">โจทย์ (Problem)</label>
                                 <textarea id="conv-edit-problem" class="form-control" rows="4"></textarea>
                             </div>
                             <div class="mb-3">
@@ -1224,16 +1224,16 @@
                                 </button>
                             </div>
                             <div class="mb-3">
-                                <label class="form-label fw-semibold small mb-1">คำอธิบาย (Explanation)</label>
+                                <label class="form-label fw-semibold small mb-1" for="conv-edit-explain">คำอธิบาย (Explanation)</label>
                                 <textarea id="conv-edit-explain" class="form-control" rows="3"></textarea>
                             </div>
                             <div class="row g-2 mb-3">
                                 <div class="col-md-5">
-                                    <label class="form-label fw-semibold small mb-1">หมวดกลุ่มข้อสอบ (category[0])</label>
+                                    <label class="form-label fw-semibold small mb-1" for="conv-edit-cat0">หมวดกลุ่มข้อสอบ (category[0])</label>
                                     <input id="conv-edit-cat0" class="form-control form-control-sm" placeholder="เช่น CVS_51MCQ1">
                                 </div>
                                 <div class="col-md-7">
-                                    <label class="form-label fw-semibold small mb-1">หัวข้อบรรยาย (category[1])</label>
+                                    <label class="form-label fw-semibold small mb-1" for="conv-edit-cat1-select">หัวข้อบรรยาย (category[1])</label>
                                     <select id="conv-edit-cat1-select" class="form-select form-select-sm" onchange="convEditCat1Changed()"></select>
                                     <input id="conv-edit-cat1-custom" class="form-control form-control-sm mt-1 d-none" placeholder="พิมพ์ CategoryID เอง">
                                 </div>
@@ -1314,7 +1314,7 @@
                     </div>
                     <div class="card-body">
                         <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
-                            <select id="admin-role-filter" class="form-select form-select-sm w-auto" onchange="renderAdminList()">
+                            <select id="admin-role-filter" aria-label="กรองตามบทบาท" class="form-select form-select-sm w-auto" onchange="renderAdminList()">
                                 <option value="">ทุก Role</option>
                             </select>
                             <div class="form-check mb-0">
@@ -1411,7 +1411,7 @@
                     <div class="card-header-custom">
                         <span><i class="fas fa-inbox me-2"></i> ข้อสอบที่นักศึกษาส่งมา (รออนุมัติ)</span>
                         <div class="d-flex gap-2">
-                            <select id="pending-exams-status" class="form-select form-select-sm" onchange="loadPendingExams()">
+                            <select id="pending-exams-status" aria-label="กรองตามสถานะ" class="form-select form-select-sm" onchange="loadPendingExams()">
                                 <option value="PENDING">รออนุมัติ</option>
                                 <option value="APPROVED">อนุมัติแล้ว</option>
                                 <option value="REJECTED">ปฏิเสธแล้ว</option>
@@ -1581,7 +1581,7 @@
                 <div class="card card-dashboard">
                     <div class="card-header-custom d-flex justify-content-between align-items-center">
                         <span><i class="fas fa-robot me-2"></i> AI Models (Gemini Registry)</span>
-                        <button class="btn btn-sm btn-outline-light" id="ai-models-refresh-btn"
+                        <button class="btn btn-sm btn-outline-primary" id="ai-models-refresh-btn"
                             onclick="renderAiModelsPanel()">
                             <i class="fas fa-sync-alt me-1"></i> รีเฟรช
                         </button>
@@ -1628,7 +1628,7 @@
             <div class="modal-header bg-light">
                 <h5 class="modal-title text-primary"><i class="fas fa-exchange-alt me-2"></i> เปรียบเทียบข้อมูล (Compare
                     Changes)</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button>
             </div>
             <div class="modal-body bg-light">
                 <div class="row h-100">
@@ -1666,11 +1666,11 @@
         <div class="modal-content border-0 shadow">
             <div class="modal-header bg-primary text-white">
                 <h5 class="modal-title"><i class="fas fa-user-edit"></i> แก้ไขข้อมูลส่วนตัว</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="ปิด"></button>
             </div>
             <div class="modal-body">
                 <div class="text-center mb-3">
-                    <div class="avatar-upload-box mx-auto" onclick="$('#edit-avatar-input').click()"
+                    <div class="avatar-upload-box mx-auto" role="button" tabindex="0" aria-label="เปลี่ยนรูปโปรไฟล์" onclick="$('#edit-avatar-input').click()"
                         style="width: 100px; height: 100px;">
                         <img id="edit-avatar-preview" src=""
                             style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">
@@ -1681,23 +1681,23 @@
                 </div>
                 <div class="row g-2">
                     <div class="col-md-4">
-                        <label class="small fw-bold">คำนำหน้า</label>
+                        <label class="small fw-bold" for="ep-prefix">คำนำหน้า</label>
                         <input type="text" id="ep-prefix" class="form-control form-control-sm">
                     </div>
                     <div class="col-md-8">
-                        <label class="small fw-bold">ชื่อจริง-นามสกุล</label>
+                        <label class="small fw-bold" for="ep-fullname">ชื่อจริง-นามสกุล</label>
                         <input type="text" id="ep-fullname" class="form-control form-control-sm">
                     </div>
                     <div class="col-md-6">
-                        <label class="small fw-bold">Display Name</label>
+                        <label class="small fw-bold" for="ep-displayname">Display Name</label>
                         <input type="text" id="ep-displayname" class="form-control form-control-sm">
                     </div>
                     <div class="col-md-6">
-                        <label class="small fw-bold">ชั้นปี</label>
+                        <label class="small fw-bold" for="ep-year">ชั้นปี</label>
                         <input type="number" id="ep-year" class="form-control form-control-sm">
                     </div>
                     <div class="col-12">
-                        <label class="small fw-bold">Contact</label>
+                        <label class="small fw-bold" for="ep-contact">Contact</label>
                         <input type="text" id="ep-contact" class="form-control form-control-sm">
                     </div>
                 </div>
@@ -1741,7 +1741,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">รายละเอียดข้อสอบ</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button>
             </div>
             <div class="modal-body">
                 <!-- Dynamic Content -->
@@ -1881,7 +1881,7 @@
         <div class="modal-content">
             <div class="modal-header bg-primary text-white">
                 <h5 class="modal-title"><i class="fas fa-edit"></i> แก้ไขข้อสอบ</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="ปิด"></button>
             </div>
             <div class="modal-body">
                 <form id="editForm">
@@ -1907,7 +1907,7 @@
 
                         <!-- Question -->
                         <div class="col-12">
-                            <label class="form-label fw-bold">Question Problem</label>
+                            <label class="form-label fw-bold" for="edit-problem">Question Problem</label>
                             <textarea class="form-control" id="edit-problem" rows="3"
                                 placeholder="พิมพ์โจทย์ที่นี่..."></textarea>
                         </div>
@@ -1919,7 +1919,7 @@
 
                             <!-- กล่องลากวาง / Paste / คลิกอัปโหลด -->
                             <div class="d-flex gap-2 mb-3">
-                                <div id="main-image-upload-zone" class="upload-dropzone flex-grow-1"
+                                <div id="main-image-upload-zone" class="upload-dropzone flex-grow-1" role="button" tabindex="0"
                                     onclick="$('#main-image-hidden-input').click()">
                                     <i class="fas fa-cloud-upload-alt fa-2x text-primary mb-2"></i>
                                     <p class="mb-0">คลิก หรือลากไฟล์มาวางที่นี่ (Ctrl+V ได้)</p>
@@ -2021,7 +2021,7 @@
                                 </div>
                             </div>
 
-                            <textarea class="form-control" id="edit-explanation" rows="6"
+                            <textarea class="form-control" id="edit-explanation" aria-label="คำอธิบายเฉลย" rows="6"
                                 placeholder="พิมพ์คำอธิบาย หรือกดปุ่ม AI ด้านบนเพื่อช่วยเขียน..."></textarea>
                             <div id="slide-ref-panel" class="mt-2" style="display:none;"></div>
                             
@@ -2038,7 +2038,7 @@
                                 <input type="hidden" id="edit-explain-media">
                             
                                 <div class="d-flex gap-2 mb-3">
-                                    <div id="explain-media-upload-zone" class="upload-dropzone flex-grow-1"
+                                    <div id="explain-media-upload-zone" class="upload-dropzone flex-grow-1" role="button" tabindex="0"
                                         onclick="$('#explain-media-hidden-input').click()">
                                         <i class="fas fa-cloud-upload-alt fa-2x text-primary mb-2"></i>
                                         <p class="mb-0">คลิก หรือลากไฟล์รูปภาพ/PDF มาวางที่นี่</p>
@@ -2105,12 +2105,12 @@
         <div class="modal-content">
             <div class="modal-header bg-success text-white">
                 <h5 class="modal-title"><i class="fas fa-plus-circle"></i> เพิ่มหัวข้อใหม่ (Add Category)</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="ปิด"></button>
             </div>
             <div class="modal-body">
                 <form id="addCategoryForm">
                     <div class="mb-3">
-                        <label class="form-label fw-bold">1. เลือกวิชา (Subject Reference)</label>
+                        <label class="form-label fw-bold" for="new-category-subject">1. เลือกวิชา (Subject Reference)</label>
                         <select class="form-select" id="new-category-subject" onchange="generateCategoryIDPreview()">
                             <option value="">-- กรุณาเลือกวิชา --</option>
                             <!-- Option จะถูกสร้างโดย JS -->
@@ -2118,25 +2118,25 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-bold">2. ชื่อกลุ่ม (Accordion Group)</label>
+                        <label class="form-label fw-bold" for="new-category-group">2. ชื่อกลุ่ม (Accordion Group)</label>
                         <input type="text" class="form-control" id="new-category-group"
                             placeholder="เช่น MCQ1, LEC, LAB" oninput="generateCategoryIDPreview()">
                         <small class="text-muted">ใช้สำหรับจัดกลุ่มในหน้าเลือกหัวข้อ</small>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-bold">3. ชื่อหัวข้อ (Display Name)</label>
+                        <label class="form-label fw-bold" for="new-category-name">3. ชื่อหัวข้อ (Display Name)</label>
                         <input type="text" class="form-control" id="new-category-name"
                             placeholder="เช่น Anatomy, Physiology" oninput="generateCategoryIDPreview()">
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-bold text-primary">4. Category ID (Auto Generated)</label>
+                        <label class="form-label fw-bold text-primary" for="new-category-id">4. Category ID (Auto Generated)</label>
                         <div class="input-group">
                             <input type="text" class="form-control font-monospace" id="new-category-id"
                                 placeholder="Ex. GI_Anatomy">
                             <button class="btn btn-outline-secondary" type="button"
-                                onclick="generateCategoryIDPreview()"><i class="fas fa-sync"></i></button>
+                                onclick="generateCategoryIDPreview()" aria-label="สร้าง Category ID ใหม่"><i class="fas fa-sync"></i></button>
                         </div>
                         <small class="text-danger" id="category-id-error"></small>
                     </div>
@@ -2154,10 +2154,10 @@
 <div class="modal" id="imageLibraryModal" tabindex="-1" style="z-index: 2050;"> <!-- z-index สูงกว่า Edit Modal -->
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg">
-            <div class="modal-header bg-info text-white">
+            <div class="modal-header bg-info text-dark">
                 <h5 class="modal-title"><i class="fas fa-images"></i> คลังรูปภาพวิชา: <span id="library-subject-name"
-                        class="badge bg-light text-info"></span></h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                        class="badge bg-light text-dark"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button>
             </div>
             <div class="modal-body p-3">
                 <div class="alert alert-secondary small py-2 mb-3">

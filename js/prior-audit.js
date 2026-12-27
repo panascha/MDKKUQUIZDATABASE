@@ -87,7 +87,7 @@ function renderPriorAuditSummary() {
         </div>`;
 
     const missingTags = missing.map(s =>
-        `<span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2 py-1 me-1 mb-1 prior-audit-tag" onclick="scrollToPriorAuditRow('${_convEsc(s.subjectId)}')" title="${_convEsc(s.subjectName)} — คลิกเพื่อดูแถว">[${_convEsc(s.subjectId)}]</span>`
+        `<span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2 py-1 me-1 mb-1 prior-audit-tag" role="button" tabindex="0" onclick="scrollToPriorAuditRow('${_convEsc(s.subjectId)}')" title="${_convEsc(s.subjectName)} — คลิกเพื่อดูแถว">[${_convEsc(s.subjectId)}]</span>`
     ).join('');
 
     const html = statCard('fa-list', 'bg-gradient-primary', 'ทั้งหมด', subjects.length) +
