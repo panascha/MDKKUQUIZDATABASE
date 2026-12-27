@@ -263,12 +263,13 @@ async function saveQuestionChanges() {
     const totalImagesToUpload = snapshotPendingMain.length + pendingChoiceImagesCount + snapshotPendingExplain.length;
 
     // --- STEP 2: Optimistic UI Update (แก้หน้าจอทันที) ---
-    const qIndex = globalData.questions.findIndex(q => q.questionId === qId);
+    // เก็บตัวแถว ไม่เก็บลำดับ: ระหว่างรอเซิร์ฟเวอร์ sync อาจลบ/แทนแถวจนลำดับเลื่อน
+    const editedRow = globalData.questions.find(q => q.questionId === qId);
     let originalQuestionBackup = null;
 
-    if (qIndex !== -1) {
+    if (editedRow) {
         // ทำสำรองข้อมูลดั้งเดิมก่อนเขียนทับเพื่อทำกระบวนการย้อนกลับเมื่อทำงานล้มเหลว
-        originalQuestionBackup = JSON.parse(JSON.stringify(globalData.questions[qIndex]));
+        originalQuestionBackup = JSON.parse(JSON.stringify(editedRow));
 
         // บังคับแปลงตัวเลือก (Choices) และ เฉลย (Answer) ท้องถิ่นชั่วคราวเพื่อทำ Optimistic Update ทันที
         const tempChoicesList = rowsSnapshot.map(row => {
@@ -283,14 +284,14 @@ async function saveQuestionChanges() {
                 : rowsSnapshot.find(row => row.isCorrect).text)
             : "";
 
-        globalData.questions[qIndex].problem = problemText;
+        editedRow.problem = problemText;
         const tempExplainUrls = Array.from(new Set([...snapshotExistingExplain, ...snapshotPendingExplain]))
             .filter(url => url.trim() !== "");
-        globalData.questions[qIndex].explain = serializeExplain(explainText, tempExplainUrls);
-        globalData.questions[qIndex].category = categories;
-        globalData.questions[qIndex].img = uniqueMainImages.join('///');
-        globalData.questions[qIndex].choices = tempChoicesList.join('///');
-        globalData.questions[qIndex].answer = tempCorrectAnswer;
+        editedRow.explain = serializeExplain(explainText, tempExplainUrls);
+        editedRow.category = categories;
+        editedRow.img = uniqueMainImages.join('///');
+        editedRow.choices = tempChoicesList.join('///');
+        editedRow.answer = tempCorrectAnswer;
 
         // บันทึกลง IndexedDB เบื้องต้น (ปล่อยให้เขียนลงไฟล์ในเบื้องหลัง เพื่อไม่ให้บล็อก UI การทำงาน)
         setCacheDB('global_admin_data', globalData).catch(e => console.warn("Cache write failed:", e));
@@ -408,11 +409,10 @@ async function saveQuestionChanges() {
             saved = true;
             deleteRemovedImages(snapshotRemoved, savePayload);
             // แทนตัวแทนรูป ([IMAGE_PENDING], base64) ด้วย URL จริงก่อนขั้นปิดรายงาน ซึ่งพังได้
-            if (qIndex !== -1) {
-                globalData.questions[qIndex].img = serverMainUrls.join('///');
-                globalData.questions[qIndex].explain = serializeExplain(explainText, serverExplainUrls);
-                globalData.questions[qIndex].choices = serverChoicesArray.join('///');
-                globalData.questions[qIndex].answer = finalAnswerServer;
+            const savedRow = globalData.questions.find(q => q.questionId === qId);
+            if (savedRow) {
+                const { id, ...savedFields } = savePayload;
+                Object.assign(savedRow, savedFields);
 
                 setCacheDB('global_admin_data', globalData).catch(e => console.warn("Cache write failed:", e));
                 updateQuestionRowInTables(qId);
@@ -458,12 +458,14 @@ async function saveQuestionChanges() {
             if (saved) return; // ข้อสอบบันทึกแล้ว พังที่การปิดรายงาน — sendAdminAction แจ้งและโหลดข้อมูลใหม่เอง
 
             // กระบวนการย้อนกลับ (Rollback) ข้อมูลทันทีเมื่อการส่งข้อมูลหลังบ้านล้มเหลว
-            if (qIndex !== -1 && originalQuestionBackup) {
-                globalData.questions[qIndex] = originalQuestionBackup;
+            // คืนค่าในตัวแถวเดิม ไม่แทนแถว: syncData อาจถือแถวนี้ในรายการใหม่ที่ยังไม่ได้ใช้
+            // ถ้าแถวถูกลบหรือถูกแทนด้วยรุ่นใหม่แล้ว จะไม่กระทบรายการ
+            if (editedRow) {
+                Object.assign(editedRow, originalQuestionBackup);
                 setCacheDB('global_admin_data', globalData).catch(e => console.warn("Cache rollback failed:", e));
-                updateQuestionRowInTables(qId);
-                updateDashboard();
             }
+            updateQuestionRowInTables(qId);
+            updateDashboard();
 
             // ส่งไปแล้วแต่ไม่ได้คำตอบ: GAS อาจเขียนเสร็จแล้ว response หาย
             const unsure = asked && !finalRes;
