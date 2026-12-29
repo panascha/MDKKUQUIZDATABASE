@@ -326,14 +326,17 @@ function confirmAdmin() {
         // ... (จบโค้ด confirmAdmin เดิม) ...
     }
 
+let _navSeq = 0; // นับการเปลี่ยนหน้า — หน้าที่รอผล login อยู่ต้องไม่เปิดทับหน้าที่ผู้ใช้กดไปทีหลัง
 function showSection(sectionId) {
+        const nav = ++_navSeq;
         // หน้า AI Generate ถูกย้ายเข้าแท็บ Structure แล้ว — ค่า last-section เก่าใน localStorage ยังชี้มาที่นี่ได้
         if (sectionId === 'ai-generate') sectionId = 'structure';
 
         const adminSections = ['report-inbox', 'database', 'structure', 'converter', 'logs', 'admin-manager', 'announcements', 'ai-models', 'feedback', 'discussion', 'reviews', 'donations', 'pending-exams'];
 
         if (adminSections.includes(sectionId) && !isAdmin) {
-            checkAuthBeforeAction(() => showSection(sectionId));
+            // รอผลตรวจ login เดิมก่อน (ตอนเปิดเว็บยังไม่รู้) ไม่งั้นคนที่ล็อกอินอยู่แล้วจะเจอกล่องให้ล็อกอินอีก
+            resumeSharedGoogleSession().then(() => { if (nav === _navSeq) checkAuthBeforeAction(() => showSection(sectionId)); });
             return; // หยุดการทำงาน ไม่ให้เปลี่ยนหน้า
         }
 

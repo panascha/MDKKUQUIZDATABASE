@@ -68,5 +68,36 @@ const evil = '<img src=x onerror=alert(1)>', $ = id => w.document.getElementById
     for (const f of fs.readdirSync(path.join(__dirname, '..', 'js'))) {
         const s = js(f); if (/fetch\(APPSCRIPT_URL/.test(s) && /sessionToken:/.test(s)) assert(/noteSessionExpired\(/.test(s), f);
     }
+    // วิชาของหมวด: ตัวพิมพ์/ช่องว่างไม่มีผล, id ซ้ำใช้ตัวแรก, เห็นการแทนที่ / เพิ่ม / แก้ในที่เดิม
+    const app = js('app.js'); w.eval(app.slice(app.indexOf('let _categoryById'), app.indexOf('function getSubjectFromCategory(')).replace(/^let /, 'var ') + fn('app.js', 'getSubjectFromCategory'));
+    const subj = w.getSubjectFromCategory, cats = (...c) => c.map(([CategoryID, SubjectRef]) => ({ CategoryID, SubjectRef }));
+    w.globalData.category = cats(['A_1', 'A'], ['a_1 ', 'X'], ['B_1', 'B']);
+    assert.deepStrictEqual([subj(' a_1'), subj(['B_1', 'A_1']), subj('none'), subj([]), subj('')], ['A', 'B', '-', '-', '-']);
+    w.globalData.category[2].SubjectRef = 'B2'; assert.strictEqual(subj('B_1'), 'B2');
+    w.globalData.category.push(...cats(['C_1', 'C'])); assert.strictEqual(subj('C_1'), 'C');
+    w.globalData.category = cats(['A_1', 'NEW'], ['Q', 'Q'], ['R', 'R'], ['S', 'S']); assert.strictEqual(subj('A_1'), 'NEW'); assert.strictEqual(subj('C_1'), '-');
+    w.globalData.category = []; assert.strictEqual(subj('A_1'), '-');
+
+    // เปิดเว็บที่หน้าแอดมิน: รอผล login เดิมก่อน ไม่เด้งกล่องล็อกอินใส่คนที่ล็อกอินอยู่
+    w.document.body.insertAdjacentHTML('beforeend', '<div id="sec-dashboard" class="content-section"></div><div id="sec-structure" class="content-section hidden"></div><div id="sec-public-search" class="content-section hidden"></div>');
+    w.eval('function updateAuthUI(){} function promptStudentIdDb(){} function refreshTables(){} function renderAiGeneratePanel(){} function loadPriorYearAudit(){} function applyMobileTableViews(){}\n' + fn('auth-google.js', 'applyGoogleSessionDb') + fn('auth-google.js', 'resumeSharedGoogleSession') + fn('ui.js', 'checkAuthBeforeAction') + 'var _navSeq = 0;' + fn('ui.js', 'showSection'));
+    const user = { username: 'n', displayName: 'n', role: 'Admin' }, LAST = 'mdkku_manager_last_section';
+    const start = async (token, reply, during) => {
+        w.eval('isAdmin=false; currentUser={}; sessionToken=""; window._isResumingSession=null'); swal.length = 0;
+        w.document.querySelectorAll('.content-section').forEach(e => e.classList.toggle('hidden', e.id !== 'sec-dashboard'));
+        if (token) w.localStorage.setItem(KEY, token); else w.localStorage.removeItem(KEY);
+        w.localStorage.setItem(LAST, 'structure');
+        let answer; w.sendWithRetry = () => new Promise((ok, no) => { answer = () => reply instanceof Error ? no(reply) : ok(reply); });
+        w.showSection('structure'); await tick(); if (token) assert.strictEqual(swal.length, 0, 'popup before the answer');
+        if (during) during(); if (token) answer(); await tick();
+        return [swal.length, w.document.querySelector('.content-section:not(.hidden)').id, w.localStorage.getItem(LAST)];
+    };
+    const good = { result: 'success', user };
+    assert.deepStrictEqual(await start('T', good), [0, 'sec-structure', 'structure']);
+    assert.deepStrictEqual(await start('T', good, () => w.showSection('public-search')), [0, 'sec-public-search', 'public-search']);
+    assert.deepStrictEqual(await start('T', { result: 'error', message: 'session_expired' }), [1, 'sec-dashboard', 'structure']);
+    assert.deepStrictEqual(await start('T', new Error('offline')), [1, 'sec-dashboard', 'structure']);
+    assert.deepStrictEqual(await start('', null), [1, 'sec-dashboard', 'structure']);
+
     console.log('page-test: ok');
 })().catch(e => { console.error(e); process.exit(1); });

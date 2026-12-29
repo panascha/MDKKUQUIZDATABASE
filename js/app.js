@@ -1178,10 +1178,11 @@ function refreshTables(keepState = false) {
             renderAnnouncementsList();
         }
 
-        if ($.fn.DataTable.isDataTable('#publicTable')) {
+        // เฉพาะตารางที่เปิดอยู่ — adjust ไล่อ่านทุกแถว และตารางที่ซ่อนอยู่จะ adjust เองตอนเปิดหน้านั้น
+        if (!$('#sec-public-search').hasClass('hidden') && $.fn.DataTable.isDataTable('#publicTable')) {
             $('#publicTable').DataTable().columns.adjust();
         }
-        if ($.fn.DataTable.isDataTable('#adminTable')) {
+        if (!$('#sec-database').hasClass('hidden') && $.fn.DataTable.isDataTable('#adminTable')) {
             $('#adminTable').DataTable().columns.adjust();
         }
 
@@ -1403,16 +1404,28 @@ function updateCategoryDropdown(subjectId, targetSelector) {
         // ... (จบโค้ด updateCategoryDropdown เดิม) ...
     }
 
+// ค้นหมวดจาก CategoryID — ตารางเรียกทุกแถว (4 หมื่นกว่าข้อ) จึงไล่หาทีละหมวดไม่ไหว
+// สร้างใหม่เมื่อ globalData.category ถูกแทนที่หรือจำนวนเปลี่ยน; เก็บตัว object จึงเห็นการแก้ SubjectRef ในที่เดิม
+let _categoryById = null, _categoryByIdSrc = null, _categoryByIdLen = 0;
+function findCategoryById(categoryId) {
+    const list = globalData.category;
+    if (_categoryByIdSrc !== list || _categoryByIdLen !== list.length) {
+        _categoryById = new Map();
+        for (const c of list) {
+            const key = String(c.CategoryID).trim().toLowerCase();
+            if (!_categoryById.has(key)) _categoryById.set(key, c); // id ซ้ำ → ใช้ตัวแรก
+        }
+        _categoryByIdSrc = list;
+        _categoryByIdLen = list.length;
+    }
+    return _categoryById.get(String(categoryId).trim().toLowerCase());
+}
+
 function getSubjectFromCategory(categoryId) {
         // ... (โค้ด getSubjectFromCategory เดิม) ...
         if (!categoryId || !globalData.category || globalData.category.length === 0) return '-';
 
-        let tid = Array.isArray(categoryId) ? String(categoryId[0]) : String(categoryId);
-        tid = tid.trim();
-
-        let category = globalData.category.find(t =>
-            String(t.CategoryID).trim().toLowerCase() === tid.toLowerCase()
-        );
+        const category = findCategoryById(Array.isArray(categoryId) ? categoryId[0] : categoryId);
 
         return category ? category.SubjectRef : '-';
         // ... (จบโค้ด getSubjectFromCategory เดิม) ...
