@@ -399,6 +399,17 @@ function updateLogsToolbar() {
         $('#log-load-more').toggleClass('hidden', _logsExhausted || logs.length < LOG_PAGE_SIZE);
     }
 
+async function refreshLogs(btn) {
+        btn.disabled = true;
+        try {
+            const ok = await fetchDeveloperSlice('getLogsPage', 'logs', { offset: 0, limit: LOG_PAGE_SIZE });
+            if (ok) initLogsTable();
+            else bgToast.fire({ icon: 'warning', title: 'โหลด log ไม่สำเร็จ ลองใหม่อีกครั้ง' });
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
 // log เก่ากว่าที่โหลดอยู่ — getLogsPage (DEVELOPER-only); 'forbidden' ≠ session_expired
 async function loadOlderLogs() {
         if (_logsLoadingMore) return;

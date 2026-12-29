@@ -180,7 +180,10 @@ function removeLocalRow(field, isTarget) {
 // แก้ข้อมูลในเครื่องก่อนเซิร์ฟเวอร์ตอบ แล้วคืนฟังก์ชันย้อนกลับ (sendAdminAction เรียกเมื่อเซิร์ฟเวอร์ปฏิเสธ)
 // ย้อนเฉพาะแถวของตัวเอง: ระหว่างรอคำตอบ sync หรือรายการอื่นอาจเปลี่ยน globalData ไปแล้ว
 const LOCAL_CHANGES = {
-    deleteQuestion: d => removeLocalRow('questions', q => q.questionId === d.id),
+    deleteQuestion: d => {
+        const putBack = removeLocalRow('questions', q => q.questionId === d.id);
+        return () => { if (!deletedOnServer.has(String(d.id).trim())) putBack(); };
+    },
     deleteCategory: d => removeLocalRow('category', c => c.CategoryID === d.CategoryID),
     updateReportStatus: d => {
         const qid = String(d.questionId || '').trim();
@@ -262,8 +265,9 @@ async function sendAdminAction(actionName, dataObj, skipReload = false, skipTabl
         } catch (e) {
             console.error("Admin Action Sync Error:", e);
             const expired = isSessionExpired({ result: 'error', message: e.message });
-            if (refused && undo) {
-                // คืนค่าเอง ไม่รอ fetchData ข้างล่าง: login หมดอายุหรือ Supabase ล่มแล้วโหลดของจริงมาทับไม่ได้
+            if (undo) {
+                // คืนค่าเอง ไม่รอ sync ข้างล่าง: login หมดอายุหรือ Supabase ล่มแล้วโหลดของจริงมาทับไม่ได้
+                // เน็ตหลุดก็คืน: ถ้าเซิร์ฟเวอร์รับไปแล้วจริง sync จะเอาผลนั้นกลับมาให้
                 undo();
                 await setCacheDB('global_admin_data', globalData);
                 refreshTables(true);
@@ -278,7 +282,7 @@ async function sendAdminAction(actionName, dataObj, skipReload = false, skipTabl
                         : 'ข้อมูลในเครื่องอาจไม่ตรงกับเซิร์ฟเวอร์ ระบบจะทำการรีโหลดข้อมูลใหม่: ') + e.message,
                 icon: 'error'
             }).then(() => {
-                fetchData(true);
+                syncOrLoad(true);
             });
             throw e;
         }

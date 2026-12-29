@@ -116,7 +116,9 @@ async function handleGoogleCredentialDb(response) {
                     showConfirmButton: false
                 }).then(() => {
                     // โหลดข้อมูลหลังปิดป้ายต้อนรับ — fetchData ยิง toast ของตัวเองซึ่งจะแทนที่ Swal ที่ค้างอยู่
-                    fetchData();
+                    // วาดใหม่ก่อน: ปุ่มแก้ไขในตารางขึ้นกับสิทธิ์ และ sync ที่ไม่มีอะไรเปลี่ยนจะไม่วาดให้
+                    if (globalData.questions.length) finalizeDataLoading();
+                    syncOrLoad();
                     setTimeout(() => promptStudentIdDb(res.user), 800);
                 });
             } else {

@@ -461,18 +461,8 @@ $(document).ready(function () {
                 // Stage 2: resolve auth before choosing sync path
                 await resumeSharedGoogleSession();
 
-                // Stage 3: choose path — if baseline+auth exist → delta (syncData), else → full (fetchData)
-                const localVer = await getCacheDB('global_admin_ver');
-                const lastSyncTs = await getCacheDB('global_admin_sync_ts');
-                const hasAuth = hasAdminAuth();
-
-                if (globalData.questions.length && localVer && lastSyncTs && hasAuth) {
-                    // Returning admin with baseline → delta sync
-                    await syncData();
-                } else {
-                    // First-time device or logged-out visitor → full fetch
-                    await fetchData();
-                }
+                // Stage 3: baseline+auth exist → delta, else → full
+                await syncOrLoad();
             } catch (e) {
                 console.error('[init] initial sync failed:', e);
             } finally {
@@ -542,6 +532,18 @@ async function questionsLoaded() {
     await setQuestionsStale(Date.now() < until && until);
 }
 
+// มีข้อมูลเดิมครบ ⇒ ดึงเฉพาะส่วนที่เปลี่ยน ; ไม่ครบหรือยังไม่ล็อกอิน ⇒ fetchData
+// fetchData โหลดข้อสอบทั้งฐานเสมอ (~65 MB ก่อนบีบอัด) ห้ามเรียกตรงถ้าเครื่องมีข้อมูลอยู่แล้ว
+// refetchSlices: ให้ GAS ส่งหมวด/รายงาน/ประกาศมาใหม่ทั้งชุด แม้เวอร์ชันไม่เปลี่ยน (ของในเครื่องอาจเพี้ยน)
+async function syncOrLoad(refetchSlices = false) {
+    const keys = ['global_admin_ver', 'global_admin_sync_ts'];
+    if (USE_SUPABASE_QUESTIONS) keys.push('global_questions_ts');
+    const saved = await Promise.all(keys.map(k => getCacheDB(k)));
+    if (!globalData.questions.length || !hasAdminAuth() || !saved.every(Boolean)) return fetchData(refetchSlices);
+    if (refetchSlices) await setCacheDB('global_admin_ver', 'sb-pending');
+    return syncData();
+}
+
 async function fetchData(forceRefresh = false, isAutoPoll = false) {
     if (isFetching || (isAutoPoll && window._convBusy)) return;
     beginFetchLock();
@@ -559,7 +561,7 @@ async function fetchData(forceRefresh = false, isAutoPoll = false) {
     }
 
     // ยังไม่ล็อกอิน: getAllData ต้องมี session แอดมิน — โชว์ cache เดิม (ถ้ามี) แล้วให้ล็อกอิน
-    // หลังล็อกอิน auth-google.js / ui.js เรียก fetchData() ซ้ำเอง ซึ่งจะไปทาง Supabase
+    // หลังล็อกอิน auth-google.js เรียก syncOrLoad() ซ้ำเอง
     if (!hasAdminAuth()) {
         isFetching = false;
         $('#loading-overlay').hide();
@@ -904,6 +906,9 @@ function mergeQuestionDeltaFromGAS(resJson) {
     return { merged, changedCount: changed.length, nextQuestionsCursor: null };
 }
 
+// id ที่เซิร์ฟเวอร์แจ้งแล้วว่าถูกลบ: cursor เลยไปแล้วจะไม่แจ้งซ้ำ การย้อนกลับในเครื่องจึงห้ามใส่แถวพวกนี้คืน
+const deletedOnServer = new Set();
+
 // merge delta จาก Supabase: การลบเปลี่ยนรูปไปเลย — แถวที่ถูกลบ "ถูกส่งกลับมา" พร้อม deletedAt (D16)
 // v_questions_delta ไม่กรองแถวที่ลบอ่อนออก จึงเป็น view เดียวที่เห็น tombstone
 async function mergeQuestionDeltaFromSupabase(sinceIso) {
@@ -922,6 +927,8 @@ async function mergeQuestionDeltaFromSupabase(sinceIso) {
             tombstones.delete(qid);
         }
     }
+    for (const qid of changedMap.keys()) deletedOnServer.delete(qid);
+    for (const qid of tombstones) deletedOnServer.add(qid);
 
     const merged = [];
     for (const q of globalData.questions) {
@@ -1033,6 +1040,8 @@ async function syncData(allowFullReload = true) {
             announcements: resJson.announcements || []
         };
 
+        // ใช้รายการใหม่ก่อน await: ถ้าเซิร์ฟเวอร์ปฏิเสธการลบระหว่างเขียน cache แถวที่คืนต้องลงรายการนี้ ไม่ใช่รายการเก่าที่กำลังทิ้ง
+        globalData = newData;
         await setCacheDB('global_admin_data', newData);
         if (!notModified) {
             await setCacheDB('global_admin_ver', resJson.v);
@@ -1040,8 +1049,6 @@ async function syncData(allowFullReload = true) {
         }
         if (nextQuestionsCursor) await setCacheDB('global_questions_ts', nextQuestionsCursor);
         if (USE_SUPABASE_QUESTIONS && !stale) await questionsLoaded(); // หลังเขียน cache ครบ ไม่งั้นปิดแท็บคาไว้ = delta หายเงียบ
-
-        globalData = newData;
 
         const isUserBusy = $('.modal.show').length > 0 ||
             $('#report-card').is(':visible') ||
